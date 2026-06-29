@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Event Management System — Browse events, book tickets, and manage your events with QR check-in and analytics.">
+  <title>EventHub — Event Management System</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <!-- html5-qrcode for camera scanning -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- ─── Navigation ─── -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="#/" class="nav-logo" id="nav-logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">Event<span class="logo-accent">Hub</span></span>
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span class="hamburger"></span>
+      </button>
+
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links">
+          <!-- Dynamic nav links injected by JS based on role -->
+        </div>
+        <div class="nav-auth" id="nav-auth">
+          <!-- Dynamic auth buttons injected by JS -->
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── Main Content ─── -->
+  <main class="main-content" id="app">
+    <!-- Dynamic page content rendered here by the SPA router -->
+    <div class="loading-screen" id="loading-screen">
+      <div class="loader-container">
+        <div class="loader-ring">
+          <div></div><div></div><div></div><div></div>
+        </div>
+        <p class="loader-text">Loading EventHub...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ─── Toast Container ─── -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- ─── Modal Container ─── -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close">&times;</button>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- ─── Footer ─── -->
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">Event<span class="logo-accent">Hub</span></span>
+        <p class="footer-tagline">Your premium event management platform</p>
+      </div>
+      <div class="footer-links">
+        <a href="#/">Events</a>
+        <a href="#/login">Login</a>
+        <a href="#/register">Register</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2024 EventHub. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ─── App Scripts ─── -->
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/events.js"></script>
+  <script src="/js/booking.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/organizer.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/checkin.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
