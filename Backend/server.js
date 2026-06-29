@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const compression = require('compression');
+const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
 const connectDB = require('./config/db');
@@ -34,6 +36,8 @@ app.use(helmet({
 }));
 
 app.use(cors());
+app.use(compression());
+app.use(morgan('dev'));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -48,7 +52,10 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Static Files ───
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve index.html from Frontend root
+app.use(express.static(path.join(__dirname, '..', 'Frontend')));
+// Serve CSS/JS assets from Frontend/public
+app.use(express.static(path.join(__dirname, '..', 'Frontend', 'public')));
 
 // ─── API Routes ───
 app.use('/api/auth', authRoutes);
@@ -61,7 +68,7 @@ app.use('/api/admin', adminRoutes);
 
 // ─── SPA Fallback ───
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(__dirname, '..', 'Frontend', 'index.html'));
 });
 
 // ─── Global Error Handler ───

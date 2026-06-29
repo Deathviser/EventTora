@@ -2,14 +2,17 @@
  * Database Seed Script
  * Creates demo users, events, bookings, tickets with QR codes
  */
-require('dotenv').config();
+const path = require('path');
+// Resolve node_modules from Backend directory
+module.paths.unshift(path.join(__dirname, '../../Backend/node_modules'));
+require('dotenv').config({ path: path.join(__dirname, '../../Backend/.env') });
 const mongoose = require('mongoose');
-const User = require('../models/User');
-const Event = require('../models/Event');
-const Booking = require('../models/Booking');
-const Ticket = require('../models/Ticket');
-const Payment = require('../models/Payment');
-const { generateQR } = require('../utils/qrGenerator');
+const User = require('../../Backend/models/User');
+const Event = require('../../Backend/models/Event');
+const Booking = require('../../Backend/models/Booking');
+const Ticket = require('../../Backend/models/Ticket');
+const Payment = require('../../Backend/models/Payment');
+const { generateQR } = require('../../Backend/utils/qrGenerator');
 
 const seed = async () => {
   try {
