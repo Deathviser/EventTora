@@ -7,17 +7,20 @@ const crypto = require('crypto');
  * Returns { qrData, qrCode } where qrCode is a base64 data URI.
  */
 const generateQR = async (ticketId, bookingReference) => {
-  // Create a data payload to encode
+  const ts = Date.now();
   const payload = {
     ticketId: ticketId.toString(),
     bookingRef: bookingReference,
-    ts: Date.now()
+    ts
   };
 
-  // Create a simple hash for integrity verification
+  // Create a deterministic signature string
+  const signatureInput = `${payload.ticketId}|${payload.bookingRef}|${payload.ts}`;
+
+  // Create HMAC for integrity verification
   const hash = crypto
     .createHmac('sha256', process.env.JWT_SECRET || 'ems-qr-secret')
-    .update(JSON.stringify(payload))
+    .update(signatureInput)
     .digest('hex')
     .substring(0, 12);
 
@@ -43,18 +46,25 @@ const generateQR = async (ticketId, bookingReference) => {
 const verifyQRData = (qrDataString) => {
   try {
     const data = JSON.parse(qrDataString);
-    const { hash, ...payload } = data;
+    const { ticketId, bookingRef, ts, hash } = data;
+
+    if (!ticketId || !bookingRef || !ts || !hash) {
+      return { valid: false, ticketId: null, bookingRef: null };
+    }
+
+    // Reconstruct deterministic signature input
+    const signatureInput = `${ticketId}|${bookingRef}|${ts}`;
 
     const expectedHash = crypto
       .createHmac('sha256', process.env.JWT_SECRET || 'ems-qr-secret')
-      .update(JSON.stringify(payload))
+      .update(signatureInput)
       .digest('hex')
       .substring(0, 12);
 
     return {
       valid: hash === expectedHash,
-      ticketId: data.ticketId,
-      bookingRef: data.bookingRef
+      ticketId,
+      bookingRef
     };
   } catch {
     return { valid: false, ticketId: null, bookingRef: null };

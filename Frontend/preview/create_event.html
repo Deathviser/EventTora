@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Create New Event</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+  <link rel="stylesheet" href="css/create_event.css">
+</head>
+<body data-theme="dark">
+
+  <div class="create-event-container">
+    <div class="create-event-header">
+      <a href="#/organizer" title="Back to dashboard"><i class="ti ti-arrow-left"></i></a>
+      <h1>Create New Event</h1>
+    </div>
+
+    <div class="create-event-content">
+      <!-- Left Column: Form -->
+      <div class="form-section">
+        <form id="createEventForm">
+          <!-- Event Basic Info -->
+          <div class="field">
+            <input type="text" id="eventTitle" placeholder=" " required>
+            <label>Event Title *</label>
+          </div>
+
+          <div class="field">
+            <textarea id="eventDescription" placeholder=" " required></textarea>
+            <label>Description *</label>
+          </div>
+
+          <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+          <!-- Event Type -->
+          <div style="margin-bottom:var(--sp-4);">
+            <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Event Type *</label>
+            <div class="event-type-grid" id="eventTypeGrid">
+              <div class="event-type-option" data-type="conference"><i class="ti ti-microphone-2"></i> Conference</div>
+              <div class="event-type-option" data-type="concert"><i class="ti ti-music"></i> Concert</div>
+              <div class="event-type-option" data-type="workshop"><i class="ti ti-tool"></i> Workshop</div>
+              <div class="event-type-option" data-type="sports"><i class="ti ti-ball-football"></i> Sports</div>
+              <div class="event-type-option" data-type="exhibition"><i class="ti ti-palette"></i> Exhibition</div>
+              <div class="event-type-option" data-type="festival"><i class="ti ti-sparkles"></i> Festival</div>
+            </div>
+            <input type="hidden" id="eventType" required>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <input type="date" id="eventDate" required>
+              <label>Event Date *</label>
+            </div>
+            <div class="field">
+              <input type="time" id="eventTime" required>
+              <label>Event Time *</label>
+            </div>
+          </div>
+
+          <div class="field">
+            <input type="text" id="eventVenue" placeholder=" " required>
+            <label>Venue *</label>
+          </div>
+
+          <div class="field">
+            <input type="number" id="eventCapacity" placeholder=" " min="1" required>
+            <label>Capacity (Max Attendees) *</label>
+          </div>
+
+          <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+          <!-- Ticket Price Range -->
+          <div style="margin-bottom:var(--sp-5);">
+            <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Ticket Price Range *</label>
+            <div class="price-range-inputs">
+              <div class="field" style="margin-bottom:0;">
+                <input type="number" id="minPrice" placeholder=" " min="0" step="1" required>
+                <label>Min Price ($)</label>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <input type="number" id="maxPrice" placeholder=" " min="0" step="1" required>
+                <label>Max Price ($)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ticket Tiers -->
+          <div style="margin-bottom:var(--sp-6);">
+            <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;">Ticket Tiers *</label>
+            <div id="ticketTiers">
+              <!-- Tier rows populate here -->
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm btn-block" id="addTierBtn" style="margin-top: var(--sp-3);">
+              <i class="ti ti-plus"></i> Add Ticket Tier
+            </button>
+          </div>
+
+          <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+          <div class="field">
+            <input type="url" id="eventImage" placeholder=" ">
+            <label>Event Image URL (Optional)</label>
+          </div>
+
+          <!-- Form Actions -->
+          <div class="flex gap-4" style="margin-top:var(--sp-6);">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='#/organizer';" style="flex:1;">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;">
+              <span id="submitText">Create Event & QR</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right Column: QR Code Preview -->
+      <div class="qr-preview-section">
+        <div class="qr-preview-empty" id="qrEmpty">
+          <i class="ti ti-qrcode"></i>
+          <p>Fill in the event details to generate a QR code</p>
+        </div>
+
+        <div class="qr-preview-content" id="qrPreview" style="display: none;">
+          <p style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: var(--sp-4); text-transform:uppercase; letter-spacing:0.06em;">Event QR Code</p>
+          <div class="qr-code-container">
+            <div id="qrCode"></div>
+          </div>
+          <div class="qr-event-info" id="qrEventInfo">
+            <!-- Will be populated -->
+          </div>
+          <button class="btn btn-secondary btn-block mt-4" id="downloadQrBtn">
+            <i class="ti ti-download"></i> Download QR Code
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/create_event.js"></script>
+</body>
+</html>

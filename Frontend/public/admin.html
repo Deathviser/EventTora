@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - EventTora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</head>
+
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <span class="logo-icon"><i class="ti ti-ticket"></i></span>
+        <span>Event<span class="logo-accent">Tora</span></span>
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+        <span class="hamburger"></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-auth" id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="app">
+    <div class="page-container">
+      <div class="section-header">
+        <h1 class="section-title">Admin Dashboard</h1>
+        <p class="section-subtitle">Platform management and oversight</p>
+      </div>
+
+      <div id="admin-stats" class="stats-grid mb-xl">
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+        <div class="stat-card"><div class="skeleton" style="height:80px;"></div></div>
+      </div>
+
+      <div class="dashboard-tabs">
+        <button class="dashboard-tab active" data-tab="users">👥 Users</button>
+        <button class="dashboard-tab" data-tab="events">📋 All Events</button>
+      </div>
+
+      <div id="admin-content">
+        <div class="loading-screen">
+          <div class="loader-container">
+            <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
+            <p class="loader-text">Loading admin panel...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>EventTora</strong>
+        <span class="footer-tagline">Where every event comes to life</span>
+      </div>
+      <div class="footer-links">
+        <a href="/events">Events</a>
+        <a href="/login">Login</a>
+        <a href="/register">Signup</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2026 EventTora. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">&times;</button>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const AdminPage = {
+      async init() {
+        // Must be logged in as admin
+        if (!API.isLoggedIn()) {
+          window.location.href = '/login';
+          return;
+        }
+
+        const user = API.getUser();
+        if (API.normalizeRole(user?.role) !== 'admin') {
+          window.location.href = '/';
+          return;
+        }
+
+        this.attachTabHandlers();
+        await Promise.all([this.loadStats(), this.loadUsers()]);
+      },
+
+      attachTabHandlers() {
+        const tabs = document.querySelectorAll('.dashboard-tab');
+        tabs.forEach(tab => {
+          tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const tabName = tab.dataset.tab;
+            if (tabName === 'users') this.loadUsers();
+            else if (tabName === 'events') this.loadAllEvents();
+          });
+        });
+      },
+
+      async loadStats() {
+        try {
+          const data = await API.get('/admin/stats');
+          const s = data.stats;
+          const statsEl = document.getElementById('admin-stats');
+          if (!statsEl) return;
+
+          statsEl.innerHTML = `
+            <div class="stat-card">
+              <div class="stat-card-icon">👥</div>
+              <div class="stat-card-value">${s.totalUsers}</div>
+              <div class="stat-card-label">Total Users</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-icon">✅</div>
+              <div class="stat-card-value">${s.activeUsers}</div>
+              <div class="stat-card-label">Active Users</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-icon">📋</div>
+              <div class="stat-card-value">${s.totalEvents}</div>
+              <div class="stat-card-label">Total Events</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-icon">🟢</div>
+              <div class="stat-card-value">${s.publishedEvents}</div>
+              <div class="stat-card-label">Published Events</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-icon">🎫</div>
+              <div class="stat-card-value">${s.totalBookings}</div>
+              <div class="stat-card-label">Total Bookings</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-icon">💰</div>
+              <div class="stat-card-value">${Utils.formatCurrency(s.totalRevenue)}</div>
+              <div class="stat-card-label">Total Revenue</div>
+            </div>
+          `;
+        } catch (error) {
+          console.error('Failed to load stats:', error);
+        }
+      },
+
+      async loadUsers() {
+        const container = document.getElementById('admin-content');
+        if (!container) return;
+
+        try {
+          const data = await API.get('/admin/users?limit=50');
+          const users = data.users;
+
+          container.innerHTML = `
+            <div class="search-bar mb-lg">
+              <div class="search-input-wrapper" style="max-width:300px;">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="form-input" id="admin-user-search" placeholder="Search users..." style="padding-left:2.5rem;">
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <table class="table" id="users-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${users.map(u => this._renderUserRow(u)).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          const searchInput = document.getElementById('admin-user-search');
+          if (searchInput) {
+            searchInput.addEventListener('input', Utils.debounce(async (e) => {
+              const search = e.target.value.trim();
+              try {
+                const result = await API.get(`/admin/users?search=${encodeURIComponent(search)}&limit=50`);
+                const tbody = document.querySelector('#users-table tbody');
+                if (tbody) {
+                  tbody.innerHTML = result.users.map(u => this._renderUserRow(u)).join('');
+                }
+              } catch (err) {
+                Toast.show(err.message, 'error');
+              }
+            }, 400));
+          }
+        } catch (error) {
+          container.innerHTML = `<div class="empty-state"><p class="text-error">${error.message}</p></div>`;
+        }
+      },
+
+      _renderUserRow(u) {
+        const currentUser = API.getUser();
+        const isSelf = currentUser && currentUser._id === u._id;
+        const role = API.normalizeRole(u.role);
+        return `
+          <tr id="user-row-${u._id}">
+            <td style="font-weight:600;">${u.name}</td>
+            <td>${u.email}</td>
+            <td>
+              <select class="form-select" style="width:auto;padding:0.3rem 2rem 0.3rem 0.5rem;font-size:0.8rem;" ${isSelf ? 'disabled' : ''}
+                onchange="AdminPage.changeRole('${u._id}', this.value)">
+                <option value="admin" ${role === 'admin' ? 'selected' : ''}>Admin</option>
+                <option value="organizer" ${role === 'organizer' ? 'selected' : ''}>Organizer</option>
+                <option value="user" ${role === 'user' ? 'selected' : ''}>User</option>
+              </select>
+            </td>
+            <td>
+              <span class="badge ${u.isActive ? 'badge-success' : 'badge-error'}">${u.isActive ? 'Active' : 'Inactive'}</span>
+            </td>
+            <td>${Utils.formatDate(u.createdAt)}</td>
+            <td>
+              ${!isSelf ? `
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button class="btn btn-sm ${u.isActive ? 'btn-secondary' : 'btn-success'}" style="min-width: 90px;"
+                    onclick="AdminPage.toggleUserStatus('${u._id}', ${!u.isActive})">
+                    ${u.isActive ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button class="btn btn-sm btn-danger"
+                    onclick="AdminPage.deleteUser('${u._id}')">
+                    Remove
+                  </button>
+                </div>
+              ` : '<span class="text-muted">You</span>'}
+            </td>
+          </tr>
+        `;
+      },
+
+      async changeRole(userId, role) {
+        try {
+          await API.put(`/admin/users/${userId}/role`, { role });
+          Toast.show(`Role updated to ${role}.`, 'success');
+        } catch (error) {
+          Toast.show(error.message, 'error');
+          await this.loadUsers();
+        }
+      },
+
+      async toggleUserStatus(userId, isActive) {
+        try {
+          await API.put(`/admin/users/${userId}/status`, { isActive });
+          Toast.show(`User ${isActive ? 'activated' : 'deactivated'}.`, 'success');
+          await this.loadUsers();
+          await this.loadStats();
+        } catch (error) {
+          Toast.show(error.message, 'error');
+        }
+      },
+
+      async deleteUser(userId) {
+        Modal.confirm('Remove User', 'Are you sure you want to permanently remove this user account?', async () => {
+          try {
+            const res = await API.delete(`/admin/users/${userId}`);
+            Toast.show(res.message || 'User deleted successfully.', 'success');
+            await this.loadUsers();
+            await this.loadStats();
+          } catch (error) {
+            Toast.show(error.message, 'error');
+          }
+        });
+      },
+
+      async loadAllEvents() {
+        const container = document.getElementById('admin-content');
+        if (!container) return;
+
+        try {
+          const data = await API.get('/admin/events?limit=50');
+          const events = data.events;
+
+          container.innerHTML = `
+            <div class="table-wrapper">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Organizer</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Sold/Capacity</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${events.map(e => {
+                    const totalSold = e.ticketTypes.reduce((s, t) => s + t.sold, 0);
+                    const totalCap = e.ticketTypes.reduce((s, t) => s + t.capacity, 0);
+                    const organizer = e.organizerId || {};
+                    return `
+                      <tr>
+                        <td style="font-weight:600;">${Utils.truncate(e.title, 40)}</td>
+                        <td>${organizer.name || 'N/A'}</td>
+                        <td style="white-space:nowrap;">${Utils.formatDate(e.dateTime)}</td>
+                        <td><span class="badge badge-info">${e.category}</span></td>
+                        <td><span class="badge ${Utils.getStatusBadge(e.status)}">${e.status}</span></td>
+                        <td>${totalSold} / ${totalCap}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } catch (error) {
+          container.innerHTML = `<div class="empty-state"><p class="text-error">${error.message}</p></div>`;
+        }
+      }
+    };
+
+    window.AdminPage = AdminPage;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      AdminPage.init();
+    });
+  </script>
+</body>
+
+</html>

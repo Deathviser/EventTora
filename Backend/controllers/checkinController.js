@@ -29,7 +29,7 @@ exports.checkIn = async (req, res) => {
       })
       .populate({
         path: 'eventId',
-        select: 'title dateTime venue'
+        select: 'title dateTime venue organizerId'
       })
       .populate({
         path: 'userId',
@@ -39,6 +39,13 @@ exports.checkIn = async (req, res) => {
     if (!ticket) {
       return res.status(404).json({
         error: 'Ticket not found.',
+        status: 'invalid'
+      });
+    }
+
+    if (ticket.eventId.organizerId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: 'Access denied for this event.',
         status: 'invalid'
       });
     }
@@ -60,7 +67,7 @@ exports.checkIn = async (req, res) => {
         ticket: {
           ticketType: ticket.ticketType,
           event: ticket.eventId,
-          attendee: ticket.userId
+          attendee: ticket.attendee
         }
       });
     }
@@ -78,7 +85,7 @@ exports.checkIn = async (req, res) => {
         ticketType: ticket.ticketType,
         checkInTime: ticket.checkInTime,
         event: ticket.eventId,
-        attendee: ticket.userId,
+        attendee: ticket.attendee,
         bookingReference: ticket.bookingId ? ticket.bookingId.bookingReference : ''
       }
     });
@@ -92,11 +99,15 @@ exports.checkIn = async (req, res) => {
 exports.getCheckInStatus = async (req, res) => {
   try {
     const ticket = await Ticket.findById(req.params.ticketId)
-      .populate('eventId', 'title dateTime venue')
+      .populate('eventId', 'title dateTime venue organizerId')
       .populate('userId', 'name email');
 
     if (!ticket) {
       return res.status(404).json({ error: 'Ticket not found.' });
+    }
+
+    if (ticket.eventId.organizerId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Access denied for this event.' });
     }
 
     res.json({
@@ -106,7 +117,7 @@ exports.getCheckInStatus = async (req, res) => {
         checkInStatus: ticket.checkInStatus,
         checkInTime: ticket.checkInTime,
         event: ticket.eventId,
-        attendee: ticket.userId
+        attendee: ticket.attendee
       }
     });
   } catch (error) {

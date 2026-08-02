@@ -24,8 +24,8 @@ const userSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'organizer', 'attendee', 'staff'],
-    default: 'attendee'
+    enum: ['admin', 'organizer', 'user', 'attendee'],
+    default: 'user'
   },
   isActive: {
     type: Boolean,
@@ -39,6 +39,7 @@ const userSchema = new mongoose.Schema({
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {
+  if (this.role === 'attendee') this.role = 'user';
   if (!this.isModified('passwordHash')) return next();
   try {
     const salt = await bcrypt.genSalt(12);
@@ -57,6 +58,7 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
 // Remove sensitive data when converting to JSON
 userSchema.methods.toJSON = function () {
   const user = this.toObject();
+  if (user.role === 'attendee') user.role = 'user';
   delete user.passwordHash;
   delete user.__v;
   return user;

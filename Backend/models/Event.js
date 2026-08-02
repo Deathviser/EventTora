@@ -74,7 +74,7 @@ const eventSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['draft', 'published', 'unpublished', 'cancelled'],
+    enum: ['draft', 'published', 'unpublished', 'sold_out', 'completed', 'cancelled'],
     default: 'draft'
   },
   createdAt: {
@@ -85,12 +85,14 @@ const eventSchema = new mongoose.Schema({
 
 // Virtual: total capacity across all ticket types
 eventSchema.virtual('totalCapacity').get(function () {
-  return this.ticketTypes.reduce((sum, t) => sum + t.capacity, 0);
+  const ticketTypes = Array.isArray(this.ticketTypes) ? this.ticketTypes : [];
+  return ticketTypes.reduce((sum, t) => sum + t.capacity, 0);
 });
 
 // Virtual: total sold across all ticket types
 eventSchema.virtual('totalSold').get(function () {
-  return this.ticketTypes.reduce((sum, t) => sum + t.sold, 0);
+  const ticketTypes = Array.isArray(this.ticketTypes) ? this.ticketTypes : [];
+  return ticketTypes.reduce((sum, t) => sum + t.sold, 0);
 });
 
 // Virtual: total remaining across all ticket types

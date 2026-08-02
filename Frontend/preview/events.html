@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — All Events</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content" id="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Browse</div>
+            <h1 class="page-title">All events</h1>
+            <p class="page-subtitle" id="listings-count">6 live listings across festivals, talks, workshops and more.</p>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="field filter-search" style="margin-bottom:0;">
+            <input type="text" id="listing-search" placeholder=" ">
+            <label>Search events</label>
+            <i class="ti ti-search"></i>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <select id="filter-category">
+              <option value="all">All categories</option>
+              <option value="conference">Conference</option>
+              <option value="concert">Concert</option>
+              <option value="workshop">Workshop</option>
+              <option value="sports">Sports</option>
+              <option value="exhibition">Exhibition</option>
+              <option value="festival">Festival</option>
+            </select>
+            <label>Category</label>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <select id="filter-sort">
+              <option value="date">Date — soonest first</option>
+              <option value="price-low">Price — low to high</option>
+              <option value="price-high">Price — high to low</option>
+            </select>
+            <label>Sort by</label>
+          </div>
+        </div>
+
+        <div class="events-grid" id="events-grid">
+          <!-- Filled dynamically -->
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/events.js"></script>
+</body>
+</html>

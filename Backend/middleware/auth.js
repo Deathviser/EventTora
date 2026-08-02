@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { normalizeRole } = require('./roleGuard');
 
 const auth = async (req, res, next) => {
   try {
@@ -25,6 +26,7 @@ const auth = async (req, res, next) => {
     }
 
     req.user = user;
+    req.user.role = normalizeRole(user.role);
     next();
   } catch (error) {
     if (error.name === 'JsonWebTokenError') {

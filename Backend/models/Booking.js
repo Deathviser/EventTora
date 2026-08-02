@@ -1,6 +1,43 @@
 const mongoose = require('mongoose');
 const crypto = require('crypto');
 
+const attendeeSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Attendee name is required'],
+    trim: true,
+    minlength: [2, 'Attendee name must be at least 2 characters'],
+    maxlength: [100, 'Attendee name cannot exceed 100 characters']
+  },
+  age: {
+    type: Number,
+    required: [true, 'Attendee age is required'],
+    min: [1, 'Attendee age must be at least 1'],
+    max: [120, 'Attendee age cannot exceed 120']
+  },
+  phone: {
+    type: String,
+    required: [true, 'Attendee phone number is required'],
+    trim: true,
+    match: [/^[0-9+\-\s()]{7,20}$/, 'Please provide a valid attendee phone number']
+  },
+  gender: {
+    type: String,
+    required: [true, 'Attendee gender is required'],
+    enum: {
+      values: ['Male', 'Female', 'Others'],
+      message: 'Gender must be Male, Female, or Others'
+    }
+  },
+  email: {
+    type: String,
+    required: [true, 'Attendee email is required'],
+    trim: true,
+    lowercase: true,
+    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid attendee email']
+  }
+}, { _id: false });
+
 const bookingSchema = new mongoose.Schema({
   eventId: {
     type: mongoose.Schema.Types.ObjectId,
@@ -27,6 +64,15 @@ const bookingSchema = new mongoose.Schema({
     type: Number,
     required: [true, 'Total amount is required'],
     min: 0
+  },
+  attendees: {
+    type: [attendeeSchema],
+    validate: {
+      validator(value) {
+        return Array.isArray(value) && value.length === this.quantity;
+      },
+      message: 'Attendee details must match ticket quantity'
+    }
   },
   bookingReference: {
     type: String,

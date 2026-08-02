@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Organizer Console</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content" id="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Organizer console</div>
+            <h1 class="page-title">Your events</h1>
+            <p class="page-subtitle">Track sales, publish events, and check in attendees.</p>
+          </div>
+          <button class="btn btn-primary" id="create-event-top-btn"><i class="ti ti-plus"></i> Create event</button>
+        </div>
+
+        <div class="stats-grid mb-6">
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-calendar-event"></i></div><span class="stat-card-delta up">+2 this month</span></div>
+            <div class="stat-card-value" id="stats-events-count">6</div>
+            <div class="stat-card-label">Active events</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-ticket"></i></div><span class="stat-card-delta up">+18%</span></div>
+            <div class="stat-card-value">3,180</div>
+            <div class="stat-card-label">Tickets sold</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-currency-dollar"></i></div><span class="stat-card-delta up">+9.4%</span></div>
+            <div class="stat-card-value">$148K</div>
+            <div class="stat-card-label">Total revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-checks"></i></div></div>
+            <div class="stat-card-value">94%</div>
+            <div class="stat-card-label">Check-in rate</div>
+          </div>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" id="tab-btn-events" data-tab="events"><i class="ti ti-list"></i> My events</button>
+        </div>
+
+        <div id="organizer-content">
+          <!-- Populated dynamically -->
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/organizer.js"></script>
+</body>
+</html>

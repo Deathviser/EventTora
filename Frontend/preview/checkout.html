@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Checkout</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+
+  <link rel="stylesheet" href="css/preview.css">
+  <style>
+    .checkout-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--sp-6);
+      margin-bottom: var(--sp-6);
+    }
+    .checkout-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: var(--sp-3);
+      font-size: 14px;
+    }
+    .checkout-item-label {
+      color: var(--text-secondary);
+    }
+    .checkout-item-value {
+      font-weight: 600;
+    }
+    .checkout-total {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: var(--sp-4);
+      margin-top: var(--sp-4);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .payment-methods {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-6);
+    }
+    .payment-method {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--sp-4);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .payment-method:hover {
+      border-color: var(--gold);
+      background: var(--surface-hover);
+    }
+    .payment-method.selected {
+      border-color: var(--gold);
+      background: rgba(212, 162, 58, 0.07);
+    }
+    .payment-method-icon {
+      font-size: 24px;
+      margin-bottom: var(--sp-2);
+    }
+    .payment-method-name {
+      font-size: 13px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content" style="padding: var(--sp-10) var(--sp-8); max-width: 680px; margin: 0 auto; width: 100%;">
+      <div id="checkout-wrapper">
+        <div class="empty-state">
+          <i class="ti ti-loader animate-spin"></i>
+          <div class="empty-state-title">Loading Checkout Details</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>

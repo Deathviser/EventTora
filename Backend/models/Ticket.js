@@ -21,6 +21,22 @@ const ticketSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  attendee: {
+    name: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    age: {
+      type: Number,
+      required: true
+    },
+    phone: {
+      type: String,
+      required: true,
+      trim: true
+    }
+  },
   qrCode: {
     type: String, // Base64 data URI of the QR image
     default: ''
@@ -37,6 +53,10 @@ const ticketSchema = new mongoose.Schema({
   checkInTime: {
     type: Date,
     default: null
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
   }
 });
 

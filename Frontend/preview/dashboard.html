@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — My Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content" id="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Your space</div>
+            <h1 class="page-title" id="dashboard-user-greeting">Hey, Attendee</h1>
+            <p class="page-subtitle">Your bookings and tickets live here. Manage your profile by clicking your avatar in the sidebar footer.</p>
+          </div>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" id="tab-btn-bookings" data-tab="bookings"><i class="ti ti-receipt"></i> Bookings</button>
+          <button class="tab-btn" id="tab-btn-tickets" data-tab="tickets"><i class="ti ti-ticket"></i> Tickets</button>
+        </div>
+
+        <div id="dashboard-content">
+          <!-- Populated dynamically -->
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

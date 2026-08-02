@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Landing</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content full-bleed" id="content">
+        <section class="hero" style="padding-left:var(--sp-10);padding-right:var(--sp-10);">
+          <div class="hero-copy">
+            <div class="eyebrow">Where every event comes to life</div>
+            <h1>Find the room<br>where it's <span class="accent">happening</span>.</h1>
+            <p class="hero-sub">EventEra curates standout gatherings — festivals, conferences, listening rooms, summit runs — and gets you in the door with a single QR code.</p>
+            <form class="hero-search" id="hero-search-form">
+              <i class="ti ti-search" style="align-self:center;margin-left:8px;color:var(--text-muted);"></i>
+              <input type="text" id="hero-search-input" placeholder="Search events, venues, cities...">
+              <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+            <div class="hero-stats">
+              <div><div class="hero-stat-value" id="live-events-val">6+</div><div class="hero-stat-label">Live events</div></div>
+              <div><div class="hero-stat-value">240</div><div class="hero-stat-label">Cities</div></div>
+              <div><div class="hero-stat-value">98%</div><div class="hero-stat-label">Check-in success</div></div>
+            </div>
+          </div>
+          <div class="hero-visual" id="hero-visual-container">
+            <div class="hero-visual-glow"></div>
+            <!-- Populated dynamically to avoid breaking if mock events change -->
+          </div>
+        </section>
+
+        <div class="ticket-divider" style="margin-left:var(--sp-10);margin-right:var(--sp-10);"></div>
+
+        <section class="section" style="padding-left:var(--sp-10);padding-right:var(--sp-10);">
+          <div class="section-head">
+            <div>
+              <div class="eyebrow">Curated for you</div>
+              <h2 class="section-title">Happening soon</h2>
+            </div>
+            <a href="#/events" class="btn btn-secondary btn-sm">View all events <i class="ti ti-arrow-right"></i></a>
+          </div>
+          <div class="events-grid" id="landing-events-grid">
+            <div class="event-card"><div class="skeleton" style="aspect-ratio:4/3;"></div></div>
+            <div class="event-card"><div class="skeleton" style="aspect-ratio:4/3;"></div></div>
+            <div class="event-card"><div class="skeleton" style="aspect-ratio:4/3;"></div></div>
+          </div>
+        </section>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/index.js"></script>
+</body>
+</html>

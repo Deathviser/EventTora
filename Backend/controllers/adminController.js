@@ -1,40 +1,15 @@
-const User = require('../models/User');
-const Event = require('../models/Event');
-const Booking = require('../models/Booking');
+const { adminService } = require('../services');
 
 // GET /api/admin/users — List all users
 exports.listUsers = async (req, res) => {
   try {
-    const { search, role, page = 1, limit = 20 } = req.query;
-
-    const query = {};
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
-      ];
-    }
-    if (role && role !== 'all') {
-      query.role = role;
-    }
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-
-    const [users, total] = await Promise.all([
-      User.find(query)
-        .select('-passwordHash')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(parseInt(limit)),
-      User.countDocuments(query)
-    ]);
-
+    const result = await adminService.listUsers(req.query);
     res.json({
-      users,
+      users: result.users,
       pagination: {
-        current: parseInt(page),
-        pages: Math.ceil(total / parseInt(limit)),
-        total
+        current: result.page,
+        pages: result.pages,
+        total: result.total
       }
     });
   } catch (error) {
@@ -46,28 +21,13 @@ exports.listUsers = async (req, res) => {
 exports.changeUserRole = async (req, res) => {
   try {
     const { role } = req.body;
-    const allowedRoles = ['admin', 'organizer', 'attendee', 'staff'];
+    const result = await adminService.changeUserRole(req.params.id, req.user._id, role);
 
-    if (!allowedRoles.includes(role)) {
-      return res.status(400).json({ error: `Role must be one of: ${allowedRoles.join(', ')}` });
+    if (!result.success) {
+      return res.status(400).json({ error: result.error });
     }
 
-    // Prevent self-demotion
-    if (req.params.id === req.user._id.toString()) {
-      return res.status(400).json({ error: 'Cannot change your own role.' });
-    }
-
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { role },
-      { new: true, runValidators: true }
-    ).select('-passwordHash');
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    res.json({ message: `User role updated to ${role}.`, user });
+    res.json({ message: result.message, user: result.user });
   } catch (error) {
     res.status(500).json({ error: 'Failed to change user role.' });
   }
@@ -77,26 +37,13 @@ exports.changeUserRole = async (req, res) => {
 exports.changeUserStatus = async (req, res) => {
   try {
     const { isActive } = req.body;
+    const result = await adminService.changeUserStatus(req.params.id, req.user._id, isActive);
 
-    // Prevent self-deactivation
-    if (req.params.id === req.user._id.toString()) {
-      return res.status(400).json({ error: 'Cannot deactivate your own account.' });
+    if (!result.success) {
+      return res.status(400).json({ error: result.error });
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { isActive: Boolean(isActive) },
-      { new: true }
-    ).select('-passwordHash');
-
-    if (!user) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    res.json({
-      message: `User ${isActive ? 'activated' : 'deactivated'}.`,
-      user
-    });
+    res.json({ message: result.message, user: result.user });
   } catch (error) {
     res.status(500).json({ error: 'Failed to update user status.' });
   }
@@ -105,36 +52,13 @@ exports.changeUserStatus = async (req, res) => {
 // GET /api/admin/events — All events (all statuses)
 exports.listAllEvents = async (req, res) => {
   try {
-    const { search, status, page = 1, limit = 20 } = req.query;
-
-    const query = {};
-    if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { venue: { $regex: search, $options: 'i' } }
-      ];
-    }
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-
-    const [events, total] = await Promise.all([
-      Event.find(query)
-        .populate('organizerId', 'name email')
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(parseInt(limit)),
-      Event.countDocuments(query)
-    ]);
-
+    const result = await adminService.listAllEvents(req.query);
     res.json({
-      events,
+      events: result.events,
       pagination: {
-        current: parseInt(page),
-        pages: Math.ceil(total / parseInt(limit)),
-        total
+        current: result.page,
+        pages: result.pages,
+        total: result.total
       }
     });
   } catch (error) {
@@ -145,44 +69,24 @@ exports.listAllEvents = async (req, res) => {
 // GET /api/admin/stats — Platform-wide statistics
 exports.getPlatformStats = async (req, res) => {
   try {
-    const [
-      totalUsers,
-      activeUsers,
-      totalEvents,
-      publishedEvents,
-      totalBookings,
-      revenueAgg,
-      usersByRole
-    ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ isActive: true }),
-      Event.countDocuments(),
-      Event.countDocuments({ status: 'published' }),
-      Booking.countDocuments({ paymentStatus: 'completed' }),
-      Booking.aggregate([
-        { $match: { paymentStatus: 'completed' } },
-        { $group: { _id: null, total: { $sum: '$totalAmount' } } }
-      ]),
-      User.aggregate([
-        { $group: { _id: '$role', count: { $sum: 1 } } }
-      ])
-    ]);
-
-    const roleDistribution = {};
-    usersByRole.forEach(r => { roleDistribution[r._id] = r.count; });
-
-    res.json({
-      stats: {
-        totalUsers,
-        activeUsers,
-        totalEvents,
-        publishedEvents,
-        totalBookings,
-        totalRevenue: revenueAgg.length > 0 ? revenueAgg[0].total : 0,
-        roleDistribution
-      }
-    });
+    const result = await adminService.getPlatformStats();
+    res.json({ stats: result.stats });
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch platform stats.' });
+  }
+};
+
+// DELETE /api/admin/users/:id — Permanently delete a user account
+exports.deleteUser = async (req, res) => {
+  try {
+    const result = await adminService.deleteUser(req.params.id, req.user._id);
+
+    if (!result.success) {
+      return res.status(400).json({ error: result.error });
+    }
+
+    res.json({ message: result.message });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete user.' });
   }
 };

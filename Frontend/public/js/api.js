@@ -1,38 +1,52 @@
 /**
- * API Utility — Centralized Fetch wrapper with JWT injection and error handling
+ * API utility - centralized fetch wrapper, JWT handling, and shared helpers.
  */
 const API = {
   baseURL: '/api',
 
-  // Get stored JWT token
   getToken() {
     return localStorage.getItem('ems_token');
   },
 
-  // Get stored user
   getUser() {
-    const user = localStorage.getItem('ems_user');
-    return user ? JSON.parse(user) : null;
+    try {
+      const user = localStorage.getItem('ems_user');
+      return user ? this.normalizeUser(JSON.parse(user)) : null;
+    } catch (error) {
+      this.clearAuth();
+      return null;
+    }
   },
 
-  // Check if user is logged in
   isLoggedIn() {
-    return !!this.getToken();
+    return Boolean(this.getToken());
   },
 
-  // Store auth data
   setAuth(token, user) {
     localStorage.setItem('ems_token', token);
-    localStorage.setItem('ems_user', JSON.stringify(user));
+    localStorage.setItem('ems_user', JSON.stringify(this.normalizeUser(user)));
   },
 
-  // Clear auth data
   clearAuth() {
     localStorage.removeItem('ems_token');
     localStorage.removeItem('ems_user');
   },
 
-  // Core fetch wrapper
+  normalizeRole(role) {
+    const roleMap = {
+      attendee: 'user'
+    };
+    return roleMap[role] || role || 'guest';
+  },
+
+  normalizeUser(user) {
+    if (!user) return null;
+    return {
+      ...user,
+      role: this.normalizeRole(user.role)
+    };
+  },
+
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
     const headers = {
@@ -40,11 +54,8 @@ const API = {
       ...options.headers
     };
 
-    // Inject JWT token if available
     const token = this.getToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
+    if (token) headers.Authorization = `Bearer ${token}`;
 
     try {
       const response = await fetch(url, {
@@ -52,23 +63,24 @@ const API = {
         headers
       });
 
-      // Handle non-JSON responses (like CSV downloads)
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/csv')) {
+      const contentType = response.headers.get('content-type') || '';
+
+      if (contentType.includes('text/csv')) {
         if (!response.ok) throw new Error('Failed to download file');
         const blob = await response.blob();
         return { blob, filename: this._getFilename(response) };
       }
 
-      const data = await response.json();
+      const data = contentType.includes('application/json')
+        ? await response.json()
+        : {};
 
       if (!response.ok) {
-        // Handle 401 — redirect to login
-        if (response.status === 401) {
+        if (response.status === 401 || response.status === 403) {
           this.clearAuth();
-          if (window.location.hash !== '#/login') {
-            Toast.show('Session expired. Please login again.', 'warning');
-            window.location.hash = '#/login';
+          if (window.location.pathname !== '/login') {
+            Toast.show(data.error || 'Session expired or account deactivated. Please login again.', 'warning');
+            window.location.href = '/login';
           }
         }
         throw new Error(data.error || `Request failed with status ${response.status}`);
@@ -92,7 +104,6 @@ const API = {
     return 'export.csv';
   },
 
-  // Convenience methods
   get(endpoint) {
     return this.request(endpoint, { method: 'GET' });
   },
@@ -123,50 +134,45 @@ const API = {
   }
 };
 
-/**
- * Toast Notification System
- */
 const Toast = {
   show(message, type = 'info', duration = 4000) {
     const container = document.getElementById('toast-container');
+    if (!container) return;
+
     const icons = {
-      success: '✅',
-      error: '❌',
-      warning: '⚠️',
-      info: 'ℹ️'
+      success: '<i class="ti ti-circle-check"></i>',
+      error: '<i class="ti ti-circle-x"></i>',
+      warning: '<i class="ti ti-alert-triangle"></i>',
+      info: '<i class="ti ti-info-circle"></i>'
     };
 
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
     toast.innerHTML = `
-      <span class="toast-icon">${icons[type]}</span>
+      <span class="toast-icon">${icons[type] || icons.info}</span>
       <span class="toast-message">${message}</span>
-      <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+      <button class="toast-close" onclick="this.parentElement.remove()" aria-label="Close">&times;</button>
     `;
 
     container.appendChild(toast);
-
-    // Auto remove
     setTimeout(() => {
       if (toast.parentElement) toast.remove();
     }, duration);
   }
 };
 
-/**
- * Modal System
- */
 const Modal = {
   show(content) {
     const overlay = document.getElementById('modal-overlay');
     const modalContent = document.getElementById('modal-content');
+    if (!overlay || !modalContent) return;
     modalContent.innerHTML = content;
     overlay.classList.add('active');
   },
 
   hide() {
     const overlay = document.getElementById('modal-overlay');
-    overlay.classList.remove('active');
+    if (overlay) overlay.classList.remove('active');
   },
 
   confirm(title, message, onConfirm) {
@@ -179,26 +185,24 @@ const Modal = {
       </div>
     `);
 
-    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+    document.getElementById('modal-confirm-btn')?.addEventListener('click', () => {
       Modal.hide();
       onConfirm();
     });
   }
 };
 
-// Modal close handlers
-document.getElementById('modal-close')?.addEventListener('click', Modal.hide);
-document.getElementById('modal-overlay')?.addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) Modal.hide();
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('modal-close')?.addEventListener('click', () => Modal.hide());
+  document.getElementById('modal-overlay')?.addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) Modal.hide();
+  });
 });
 
-/**
- * Utility functions
- */
 const Utils = {
   formatDate(dateStr) {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-US', {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-IN', {
       weekday: 'short',
       year: 'numeric',
       month: 'short',
@@ -207,8 +211,8 @@ const Utils = {
   },
 
   formatTime(dateStr) {
-    const d = new Date(dateStr);
-    return d.toLocaleTimeString('en-US', {
+    const date = new Date(dateStr);
+    return date.toLocaleTimeString('en-IN', {
       hour: '2-digit',
       minute: '2-digit'
     });
@@ -219,22 +223,44 @@ const Utils = {
   },
 
   formatCurrency(amount) {
-    return `$${parseFloat(amount).toFixed(2)}`;
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2
+    }).format(Number(amount) || 0);
+  },
+
+  getEventImage(event) {
+    if (event.image && event.image.trim() !== '' && !event.image.includes('placeholder') && !event.image.includes('images.unsplash.com/photo-1540575467063-178a50c2df87')) {
+      return event.image;
+    }
+    const category = (event.category || '').toLowerCase();
+    const images = {
+      conference: 'https://unsplash.com/photos/6vAjp0pscX0/download',
+      concert: 'https://unsplash.com/photos/bn-D2bCvpik/download',
+      workshop: 'https://unsplash.com/photos/YF4rmfroznc/download',
+      seminar: 'https://unsplash.com/photos/ckVjMurwKIs/download',
+      sports: 'https://unsplash.com/photos/0NaQQsLWLkA/download',
+      exhibition: 'https://unsplash.com/photos/irBDwv8f93Q/download',
+      meetup: 'https://unsplash.com/photos/AFZNRDDxJBQ/download',
+      festival: 'https://unsplash.com/photos/FUmDe-Bx1LA/download'
+    };
+    return images[category] || 'https://unsplash.com/photos/6vAjp0pscX0/download';
   },
 
   getCategoryEmoji(category) {
-    const emojis = {
-      conference: '🎤',
-      concert: '🎵',
-      workshop: '🔧',
-      seminar: '📚',
-      sports: '⚽',
-      exhibition: '🎨',
-      meetup: '🤝',
-      festival: '🎪',
-      other: '📋'
+    const icons = {
+      conference: '<i class="ti ti-microphone-2"></i>',
+      concert: '<i class="ti ti-music"></i>',
+      workshop: '<i class="ti ti-tools"></i>',
+      seminar: '<i class="ti ti-book"></i>',
+      sports: '<i class="ti ti-ball-football"></i>',
+      exhibition: '<i class="ti ti-palette"></i>',
+      meetup: '<i class="ti ti-users"></i>',
+      festival: '<i class="ti ti-confetti"></i>',
+      other: '<i class="ti ti-calendar-event"></i>'
     };
-    return emojis[category] || '📋';
+    return icons[category] || icons.other;
   },
 
   getStatusBadge(status) {
@@ -242,9 +268,10 @@ const Utils = {
       draft: 'badge-warning',
       published: 'badge-success',
       unpublished: 'badge-info',
+      sold_out: 'badge-error',
+      completed: 'badge-success',
       cancelled: 'badge-error',
       pending: 'badge-warning',
-      completed: 'badge-success',
       failed: 'badge-error',
       refunded: 'badge-info',
       checked_in: 'badge-success',
@@ -255,7 +282,16 @@ const Utils = {
 
   truncate(text, maxLength = 100) {
     if (!text || text.length <= maxLength) return text;
-    return text.substring(0, maxLength) + '...';
+    return `${text.substring(0, maxLength)}...`;
+  },
+
+  escapeHTML(value = '') {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   },
 
   debounce(func, wait = 300) {
@@ -268,12 +304,39 @@ const Utils = {
 
   downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
     URL.revokeObjectURL(url);
+  },
+
+  async copyText(text) {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.left = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  },
+
+  initials(name = 'User') {
+    return name
+      .trim()
+      .split(/\s+/)
+      .map(part => part[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2) || 'U';
   }
 };

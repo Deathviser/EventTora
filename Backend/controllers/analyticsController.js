@@ -146,7 +146,7 @@ exports.exportCSV = async (req, res) => {
       type: tt.type,
       sold: tt.sold,
       capacity: tt.capacity,
-      revenue: `$${tt.sold * tt.price}`
+      revenue: `INR ${tt.sold * tt.price}`
     }));
 
     const csv = generateAnalyticsCSV(event.title, {

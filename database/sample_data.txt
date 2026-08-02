@@ -1,0 +1,453 @@
+================================================================================
+  EventTora — MongoDB Sample Data Reference
+================================================================================
+
+  Database Name : eventtora
+  Connection URI: mongodb://localhost:27017/eventtora
+  Collections   : users, events, bookings, tickets, payments
+
+
+================================================================================
+  1. USERS COLLECTION
+================================================================================
+
+Schema Fields:
+  - name          : String (required, 2-100 chars)
+  - email         : String (required, unique, lowercase)
+  - passwordHash  : String (required, auto-hashed via bcrypt before save)
+  - role          : String (enum: admin | organizer | attendee | staff)
+  - isActive      : Boolean (default: true)
+  - createdAt     : Date (default: now)
+
+Sample Documents:
+--------------------------------------------------------------------------------
+
+{
+  "name": "Admin User",
+  "email": "admin@ems.com",
+  "passwordHash": "admin123",
+  "role": "admin",
+  "isActive": true
+}
+
+{
+  "name": "Sarah Organizer",
+  "email": "organizer@ems.com",
+  "passwordHash": "organizer123",
+  "role": "organizer",
+  "isActive": true
+}
+
+{
+  "name": "Mike Events",
+  "email": "organizer2@ems.com",
+  "passwordHash": "organizer123",
+  "role": "organizer",
+  "isActive": true
+}
+
+{
+  "name": "John Attendee",
+  "email": "attendee@ems.com",
+  "passwordHash": "attendee123",
+  "role": "attendee",
+  "isActive": true
+}
+
+{
+  "name": "Jane Smith",
+  "email": "attendee2@ems.com",
+  "passwordHash": "attendee123",
+  "role": "attendee",
+  "isActive": true
+}
+
+{
+  "name": "Bob Wilson",
+  "email": "attendee3@ems.com",
+  "passwordHash": "attendee123",
+  "role": "attendee",
+  "isActive": true
+}
+
+{
+  "name": "Staff Member",
+  "email": "staff@ems.com",
+  "passwordHash": "staff123",
+  "role": "staff",
+  "isActive": true
+}
+
+NOTE: The "passwordHash" values above are plaintext passwords. The User model's
+pre-save hook automatically hashes them with bcrypt (12 salt rounds) before
+they are stored in MongoDB.
+
+
+================================================================================
+  2. EVENTS COLLECTION
+================================================================================
+
+Schema Fields:
+  - organizerId   : ObjectId (ref: User, required)
+  - title         : String (required, 3-200 chars)
+  - description   : String (required, max 5000 chars)
+  - dateTime      : Date (required — event start)
+  - endDateTime   : Date (optional — event end)
+  - venue         : String (required)
+  - category      : String (enum: conference | concert | workshop | seminar |
+                            sports | exhibition | meetup | festival | other)
+  - ticketTypes   : Array of { type, price, capacity, sold }
+  - image         : String (optional, default: "")
+  - status        : String (enum: draft | published | unpublished | cancelled)
+  - createdAt     : Date (default: now)
+
+Sample Documents:
+--------------------------------------------------------------------------------
+
+{
+  "organizerId": "<organizer1_ObjectId>",
+  "title": "TechCon 2024 — Future of AI",
+  "description": "Join the largest technology conference in the region! Featuring keynotes from industry leaders, hands-on workshops on AI, Machine Learning, and Cloud Computing. Network with thousands of tech professionals and discover cutting-edge innovations.\n\nTopics include:\n• Artificial Intelligence & Deep Learning\n• Cloud Architecture at Scale\n• DevOps & Platform Engineering\n• Cybersecurity Trends\n• Open Source Ecosystem",
+  "dateTime": "2026-07-15T10:00:00.000Z",
+  "endDateTime": "2026-07-17T18:00:00.000Z",
+  "venue": "Convention Center, Silicon Valley",
+  "category": "conference",
+  "ticketTypes": [
+    { "type": "General", "price": 49.99, "capacity": 500, "sold": 0 },
+    { "type": "VIP", "price": 149.99, "capacity": 100, "sold": 0 },
+    { "type": "Student", "price": 19.99, "capacity": 200, "sold": 0 }
+  ],
+  "status": "published"
+}
+
+{
+  "organizerId": "<organizer1_ObjectId>",
+  "title": "Neon Nights — EDM Music Festival",
+  "description": "Experience the most electrifying music festival of the year! Three stages, 20+ DJs, immersive light shows, and an unforgettable night of electronic dance music. Featuring world-renowned artists and emerging talent.\n\nLineup includes top international DJs performing across three stages with state-of-the-art sound systems and visual effects.",
+  "dateTime": "2026-07-30T17:00:00.000Z",
+  "endDateTime": "2026-07-31T04:00:00.000Z",
+  "venue": "Sunset Arena, Miami Beach",
+  "category": "concert",
+  "ticketTypes": [
+    { "type": "General Admission", "price": 79.99, "capacity": 3000, "sold": 0 },
+    { "type": "VIP Lounge", "price": 199.99, "capacity": 500, "sold": 0 },
+    { "type": "Backstage Pass", "price": 499.99, "capacity": 50, "sold": 0 }
+  ],
+  "status": "published"
+}
+
+{
+  "organizerId": "<organizer2_ObjectId>",
+  "title": "Full-Stack Web Development Bootcamp",
+  "description": "Intensive 2-day workshop covering modern web development from front to back. Build a complete web application using HTML, CSS, JavaScript, Node.js, Express, and MongoDB. Perfect for beginners and intermediate developers looking to level up.\n\nYou will learn:\n• Responsive UI Design\n• REST API Development\n• Database Design with MongoDB\n• Authentication & Security\n• Deployment Best Practices",
+  "dateTime": "2026-07-07T09:00:00.000Z",
+  "endDateTime": "2026-07-08T17:00:00.000Z",
+  "venue": "TechHub Coworking, Downtown NYC",
+  "category": "workshop",
+  "ticketTypes": [
+    { "type": "Standard", "price": 99.99, "capacity": 50, "sold": 0 },
+    { "type": "Premium (1:1 Mentoring)", "price": 199.99, "capacity": 10, "sold": 0 }
+  ],
+  "status": "published"
+}
+
+{
+  "organizerId": "<organizer2_ObjectId>",
+  "title": "Startup Pitch Night",
+  "description": "Watch 10 exciting startups pitch their ideas to a panel of top investors! Network with entrepreneurs, angel investors, and venture capitalists. Light refreshments and networking mixer included.\n\nPerfect for aspiring entrepreneurs, investors looking for the next big thing, and anyone interested in the startup ecosystem.",
+  "dateTime": "2026-07-10T18:30:00.000Z",
+  "venue": "Innovation Hub, San Francisco",
+  "category": "meetup",
+  "ticketTypes": [
+    { "type": "Free Entry", "price": 0, "capacity": 200, "sold": 0 },
+    { "type": "VIP Networking", "price": 29.99, "capacity": 50, "sold": 0 }
+  ],
+  "status": "published"
+}
+
+{
+  "organizerId": "<organizer1_ObjectId>",
+  "title": "Digital Art Exhibition — Pixels & Dreams",
+  "description": "Explore the intersection of technology and art in this stunning exhibition featuring digital masterpieces, interactive installations, and NFT showcases from 50+ international artists. Immersive rooms, VR experiences, and live digital art creation sessions.",
+  "dateTime": "2026-07-20T10:00:00.000Z",
+  "endDateTime": "2026-07-25T20:00:00.000Z",
+  "venue": "Modern Art Museum, London",
+  "category": "exhibition",
+  "ticketTypes": [
+    { "type": "Day Pass", "price": 24.99, "capacity": 300, "sold": 0 },
+    { "type": "Season Pass", "price": 79.99, "capacity": 100, "sold": 0 }
+  ],
+  "status": "published"
+}
+
+{
+  "organizerId": "<organizer1_ObjectId>",
+  "title": "Past Conference — DevOps Summit",
+  "description": "This conference already happened. Used for demo/analytics testing.",
+  "dateTime": "2026-06-25T09:00:00.000Z",
+  "endDateTime": "2026-06-26T17:00:00.000Z",
+  "venue": "Tech Park, Austin TX",
+  "category": "conference",
+  "ticketTypes": [
+    { "type": "General", "price": 39.99, "capacity": 200, "sold": 85 },
+    { "type": "VIP", "price": 99.99, "capacity": 50, "sold": 30 }
+  ],
+  "status": "published"
+}
+
+
+================================================================================
+  3. BOOKINGS COLLECTION
+================================================================================
+
+Schema Fields:
+  - eventId          : ObjectId (ref: Event, required)
+  - userId           : ObjectId (ref: User, required)
+  - ticketType       : String (required)
+  - quantity         : Number (required, 1-10)
+  - totalAmount      : Number (required, min 0)
+  - bookingReference : String (unique, auto-generated: "EMS-<timestamp>-<hex>")
+  - paymentStatus    : String (enum: pending | completed | failed | refunded)
+  - reservedUntil    : Date (auto-set to +15 min on creation)
+  - createdAt        : Date (default: now)
+
+Sample Documents:
+--------------------------------------------------------------------------------
+
+{
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "General",
+  "quantity": 2,
+  "totalAmount": 79.98,
+  "bookingReference": "EMS-M1ABC2-3D4E5F",
+  "paymentStatus": "completed"
+}
+
+{
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee2_ObjectId>",
+  "ticketType": "VIP",
+  "quantity": 1,
+  "totalAmount": 99.99,
+  "bookingReference": "EMS-M2DEF3-6A7B8C",
+  "paymentStatus": "completed"
+}
+
+{
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee3_ObjectId>",
+  "ticketType": "General",
+  "quantity": 3,
+  "totalAmount": 119.97,
+  "bookingReference": "EMS-M3GHI4-9D0E1F",
+  "paymentStatus": "completed"
+}
+
+{
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "VIP",
+  "quantity": 2,
+  "totalAmount": 199.98,
+  "bookingReference": "EMS-M4JKL5-2A3B4C",
+  "paymentStatus": "completed"
+}
+
+{
+  "eventId": "<techcon_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "General",
+  "quantity": 2,
+  "totalAmount": 99.98,
+  "bookingReference": "EMS-M5MNO6-5D6E7F",
+  "paymentStatus": "completed"
+}
+
+
+================================================================================
+  4. TICKETS COLLECTION
+================================================================================
+
+Schema Fields:
+  - bookingId      : ObjectId (ref: Booking, required)
+  - eventId        : ObjectId (ref: Event, required)
+  - userId         : ObjectId (ref: User, required)
+  - ticketType     : String (required)
+  - qrCode         : String (Base64 data URI of the QR image)
+  - qrData         : String (encoded payload inside the QR code)
+  - checkInStatus  : String (enum: not_checked_in | checked_in)
+  - checkInTime    : Date (null if not checked in)
+
+Sample Documents:
+--------------------------------------------------------------------------------
+
+{
+  "bookingId": "<booking1_ObjectId>",
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "General",
+  "qrCode": "data:image/png;base64,iVBORw0KGgo...",
+  "qrData": "TICKET:<ticketId>|REF:<bookingReference>",
+  "checkInStatus": "checked_in",
+  "checkInTime": "2026-06-25T09:32:15.000Z"
+}
+
+{
+  "bookingId": "<booking1_ObjectId>",
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "General",
+  "qrCode": "data:image/png;base64,iVBORw0KGgo...",
+  "qrData": "TICKET:<ticketId>|REF:<bookingReference>",
+  "checkInStatus": "not_checked_in",
+  "checkInTime": null
+}
+
+{
+  "bookingId": "<booking2_ObjectId>",
+  "eventId": "<devops_summit_ObjectId>",
+  "userId": "<attendee2_ObjectId>",
+  "ticketType": "VIP",
+  "qrCode": "data:image/png;base64,iVBORw0KGgo...",
+  "qrData": "TICKET:<ticketId>|REF:<bookingReference>",
+  "checkInStatus": "checked_in",
+  "checkInTime": "2026-06-25T10:05:42.000Z"
+}
+
+{
+  "bookingId": "<upcoming_booking_ObjectId>",
+  "eventId": "<techcon_ObjectId>",
+  "userId": "<attendee1_ObjectId>",
+  "ticketType": "General",
+  "qrCode": "data:image/png;base64,iVBORw0KGgo...",
+  "qrData": "TICKET:<ticketId>|REF:<bookingReference>",
+  "checkInStatus": "not_checked_in",
+  "checkInTime": null
+}
+
+
+================================================================================
+  5. PAYMENTS COLLECTION
+================================================================================
+
+Schema Fields:
+  - bookingId    : ObjectId (ref: Booking, required)
+  - gatewayTxnId : String (mock transaction ID)
+  - amount       : Number (required, min 0)
+  - status       : String (enum: pending | success | failed)
+  - method       : String (enum: mock_card | mock_upi | mock_wallet | free)
+  - createdAt    : Date (default: now)
+
+Sample Documents:
+--------------------------------------------------------------------------------
+
+{
+  "bookingId": "<booking1_ObjectId>",
+  "gatewayTxnId": "MOCK-SEED-A1B2C3D4",
+  "amount": 79.98,
+  "status": "success",
+  "method": "mock_card"
+}
+
+{
+  "bookingId": "<booking2_ObjectId>",
+  "gatewayTxnId": "MOCK-SEED-E5F6G7H8",
+  "amount": 99.99,
+  "status": "success",
+  "method": "mock_card"
+}
+
+{
+  "bookingId": "<booking3_ObjectId>",
+  "gatewayTxnId": "MOCK-SEED-I9J0K1L2",
+  "amount": 119.97,
+  "status": "success",
+  "method": "mock_card"
+}
+
+{
+  "bookingId": "<booking4_ObjectId>",
+  "gatewayTxnId": "MOCK-SEED-M3N4O5P6",
+  "amount": 199.98,
+  "status": "success",
+  "method": "mock_card"
+}
+
+{
+  "bookingId": "<upcoming_booking_ObjectId>",
+  "gatewayTxnId": "MOCK-SEED-UPCOMING1",
+  "amount": 99.98,
+  "status": "success",
+  "method": "mock_card"
+}
+
+
+================================================================================
+  DEMO LOGIN CREDENTIALS
+================================================================================
+
+  Role       | Email               | Password
+  -----------|---------------------|--------------
+  Admin      | admin@ems.com       | admin123
+  Organizer  | organizer@ems.com   | organizer123
+  Organizer  | organizer2@ems.com  | organizer123
+  Attendee   | attendee@ems.com    | attendee123
+  Attendee   | attendee2@ems.com   | attendee123
+  Attendee   | attendee3@ems.com   | attendee123
+  Staff      | staff@ems.com       | staff123
+
+
+================================================================================
+  INDEXES
+================================================================================
+
+  Collection | Index
+  -----------|----------------------------------------------
+  events     | { title: "text", description: "text", venue: "text" }
+  events     | { category: 1, status: 1, dateTime: 1 }
+  bookings   | { userId: 1, createdAt: -1 }
+  bookings   | { eventId: 1 }
+  bookings   | { paymentStatus: 1 }
+  tickets    | { bookingId: 1 }
+  tickets    | { eventId: 1 }
+  tickets    | { qrData: 1 }
+  tickets    | { userId: 1 }
+  payments   | { bookingId: 1 }
+  payments   | { status: 1 }
+
+
+================================================================================
+  HOW TO SEED THE DATABASE
+================================================================================
+
+  1. Make sure MongoDB is running locally on port 27017
+  2. From the Backend directory, run:
+
+     npm run seed
+
+  This will connect to mongodb://localhost:27017/eventtora, clear all existing
+  data, and insert the sample data above with auto-generated ObjectIds, hashed
+  passwords, QR codes, and booking references.
+
+
+================================================================================
+  NOTES
+================================================================================
+
+  • ObjectId placeholders (e.g. <organizer1_ObjectId>) are auto-generated by
+    MongoDB at insertion time. The seed script handles all cross-references.
+
+  • Passwords are shown in plaintext here for reference. The User model's
+    pre-save middleware hashes them automatically with bcrypt (12 rounds).
+
+  • QR codes are generated as Base64 PNG data URIs by the qrGenerator utility.
+    The qrData field contains the encoded payload: "TICKET:<id>|REF:<ref>".
+
+  • The "Past Conference — DevOps Summit" event has pre-set sold counts and
+    check-in data to support analytics dashboard testing.
+
+  • Booking references follow the format: EMS-<base36_timestamp>-<hex_random>
+    and are auto-generated by the Booking model's pre-save hook.
+
+================================================================================

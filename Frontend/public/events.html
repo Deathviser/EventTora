@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Events - EventTora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <script src="/js/api.js?v=1.2"></script>
+  <script src="/js/app.js?v=1.2"></script>
+</head>
+
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <span class="logo-icon"><i class="ti ti-ticket"></i></span>
+        <span>Event<span class="logo-accent">Tora</span></span>
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+        <span class="hamburger"></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-auth" id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="app">
+    <div class="page-container">
+      <div class="section-header">
+        <h2 class="section-title">All Events</h2>
+        <p class="section-subtitle">Browse and discover events happening around you</p>
+      </div>
+
+      <!-- Search and Filter Bar -->
+      <div class="search-bar">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="form-input" id="event-search" placeholder="Search events by name, venue...">
+        </div>
+        <div class="filter-group" id="category-filters">
+          <button class="filter-chip active" data-category="all">🌐 All</button>
+          <button class="filter-chip" data-category="conference">💼 conference</button>
+          <button class="filter-chip" data-category="concert">🎵 concert</button>
+          <button class="filter-chip" data-category="workshop">🛠️ workshop</button>
+          <button class="filter-chip" data-category="seminar">🎓 seminar</button>
+          <button class="filter-chip" data-category="sports">⚽ sports</button>
+          <button class="filter-chip" data-category="exhibition">🖼️ exhibition</button>
+          <button class="filter-chip" data-category="meetup">🤝 meetup</button>
+          <button class="filter-chip" data-category="festival">🎉 festival</button>
+        </div>
+      </div>
+
+      <!-- Events Grid -->
+      <div id="events-grid" class="events-grid">
+        <div class="card"><div class="skeleton" style="height: 200px;"></div></div>
+        <div class="card"><div class="skeleton" style="height: 200px;"></div></div>
+        <div class="card"><div class="skeleton" style="height: 200px;"></div></div>
+      </div>
+
+      <!-- Pagination -->
+      <div id="events-pagination" class="pagination"></div>
+    </div>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>EventTora</strong>
+        <span class="footer-tagline">Where every event comes to life</span>
+      </div>
+      <div class="footer-links">
+        <a href="/events">Events</a>
+        <a href="/login">Login</a>
+        <a href="/register">Signup</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2026 EventTora. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">&times;</button>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const EventsPage = {
+      currentPage: 1,
+      currentSearch: '',
+      currentCategory: 'all',
+
+      async loadEvents() {
+        const grid = document.getElementById('events-grid');
+        const paginationEl = document.getElementById('events-pagination');
+        if (!grid) return;
+
+        try {
+          const params = new URLSearchParams({
+            page: this.currentPage,
+            limit: 12,
+            ...(this.currentSearch && { search: this.currentSearch }),
+            ...(this.currentCategory !== 'all' && { category: this.currentCategory })
+          });
+
+          const data = await API.get(`/events?${params}`);
+          
+          if (data.events.length === 0) {
+            grid.innerHTML = `
+              <div class="empty-state" style="grid-column: 1 / -1;">
+                <div class="empty-state-icon">🔍</div>
+                <h3 class="empty-state-title">No events found</h3>
+                <p class="empty-state-text">Try adjusting your search or filters to find what you're looking for.</p>
+              </div>
+            `;
+            if (paginationEl) paginationEl.innerHTML = '';
+            return;
+          }
+
+          grid.innerHTML = data.events.map(event => {
+            const minPrice = Math.min(...event.ticketTypes.map(t => t.price));
+            const maxPrice = Math.max(...event.ticketTypes.map(t => t.price));
+            const priceDisplay = minPrice === maxPrice
+              ? (minPrice === 0 ? 'Free' : Utils.formatCurrency(minPrice))
+              : `${Utils.formatCurrency(minPrice)} - ${Utils.formatCurrency(maxPrice)}`;
+
+            const totalRemaining = event.ticketTypes.reduce((sum, t) => sum + (t.capacity - t.sold), 0);
+            const isPast = new Date(event.dateTime) < new Date();
+
+            return `
+              <div class="card event-card" id="event-card-${event._id}">
+                <div class="event-card-image">
+                  <img src="${Utils.getEventImage(event)}" alt="${event.title}">
+                  <span class="event-card-category">${event.category}</span>
+                </div>
+                <div class="event-card-body">
+                  <h3 class="event-card-title">${event.title}</h3>
+                  <div class="event-card-meta">
+                    <div class="event-card-meta-item">
+                      <span class="event-card-meta-icon">📅</span>
+                      <span>${Utils.formatDate(event.dateTime)}</span>
+                    </div>
+                    <div class="event-card-meta-item">
+                      <span class="event-card-meta-icon">⏰</span>
+                      <span>${Utils.formatTime(event.dateTime)}</span>
+                    </div>
+                    <div class="event-card-meta-item">
+                      <span class="event-card-meta-icon">📍</span>
+                      <span>${Utils.truncate(event.venue, 35)}</span>
+                    </div>
+                  </div>
+                  <div class="event-card-footer">
+                    <div class="event-card-price">
+                      <span class="price-label">From</span>
+                      ${priceDisplay}
+                    </div>
+                    <span class="badge ${isPast ? 'badge-error' : (totalRemaining > 0 ? 'badge-success' : 'badge-error')}">
+                      ${isPast ? 'Past Event' : (totalRemaining > 0 ? `${totalRemaining} left` : 'Sold Out')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          // Render pagination
+          if (paginationEl && data.pagination.pages > 1) {
+            let paginationHTML = '';
+            paginationHTML += `<button class="pagination-btn" ${data.pagination.current <= 1 ? 'disabled' : ''} onclick="EventsPage.goToPage(${data.pagination.current - 1})">‹ Prev</button>`;
+            for (let i = 1; i <= data.pagination.pages; i++) {
+              paginationHTML += `<button class="pagination-btn ${i === data.pagination.current ? 'active' : ''}" onclick="EventsPage.goToPage(${i})">${i}</button>`;
+            }
+            paginationHTML += `<button class="pagination-btn" ${data.pagination.current >= data.pagination.pages ? 'disabled' : ''} onclick="EventsPage.goToPage(${data.pagination.current + 1})">Next ›</button>`;
+            paginationEl.innerHTML = paginationHTML;
+          } else if (paginationEl) {
+            paginationEl.innerHTML = '';
+          }
+        } catch (error) {
+          grid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <div class="empty-state-icon">⚠️</div>
+              <h3 class="empty-state-title">Failed to load events</h3>
+              <p class="empty-state-text">${error.message}</p>
+              <button class="btn btn-primary" onclick="EventsPage.loadEvents()">Try Again</button>
+            </div>
+          `;
+        }
+      },
+
+      goToPage(page) {
+        this.currentPage = page;
+        this.loadEvents();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      attachHandlers() {
+        const grid = document.getElementById('events-grid');
+        if (grid) {
+          grid.addEventListener('click', (e) => {
+            const card = e.target.closest('.event-card');
+            if (card) {
+              const eventId = card.id.replace('event-card-', '');
+              if (eventId) {
+                window.location.href = `/events/${eventId}`;
+              }
+            }
+          });
+        }
+
+        const searchInput = document.getElementById('event-search');
+        if (searchInput) {
+          searchInput.addEventListener('input', Utils.debounce((e) => {
+            this.currentSearch = e.target.value.trim();
+            this.currentPage = 1;
+            this.loadEvents();
+          }, 400));
+        }
+
+        const filterBtns = document.querySelectorAll('.filter-chip');
+        filterBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.currentCategory = btn.dataset.category;
+            this.currentPage = 1;
+            this.loadEvents();
+          });
+        });
+      }
+    };
+
+    window.EventsPage = EventsPage;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      EventsPage.attachHandlers();
+      EventsPage.loadEvents();
+    });
+  </script>
+</body>
+
+</html>

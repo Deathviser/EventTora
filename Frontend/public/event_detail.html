@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details - EventTora</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="/preview/css/preview.css">
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <script src="/js/api.js?v=1.2"></script>
+  <script src="/js/app.js?v=1.2"></script>
+</head>
+
+<body data-theme="dark">
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <span class="logo-icon"><i class="ti ti-ticket"></i></span>
+        <span>Event<span class="logo-accent">Tora</span></span>
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+        <span class="hamburger"></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-auth" id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="app">
+    <div class="page-container">
+      <div id="event-detail-wrapper">
+        <div class="loading-screen">
+          <div class="loader-container">
+            <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
+            <p class="loader-text">Loading event details...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>EventTora</strong>
+        <span class="footer-tagline">Where every event comes to life</span>
+      </div>
+      <div class="footer-links">
+        <a href="/events">Events</a>
+        <a href="/login">Login</a>
+        <a href="/register">Signup</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2026 EventTora. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">&times;</button>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const UnifiedDetailPage = {
+      event: null,
+      currentUser: null,
+      userRole: 'guest',
+      isEventOrganizer: false,
+
+      // Booking selections
+      selectedType: null,
+      quantity: 1,
+      price: 0,
+      maxQuantity: 1,
+
+      async init() {
+        this.currentUser = API.getUser();
+        this.userRole = this.currentUser ? API.normalizeRole(this.currentUser.role) : 'guest';
+
+        const pathParts = window.location.pathname.split('/');
+        const eventId = pathParts.pop() || pathParts.pop();
+
+        if (!eventId) {
+          this.renderError('Event ID is missing.');
+          return;
+        }
+
+        await this.loadEvent(eventId);
+      },
+
+      async loadEvent(eventId) {
+        const container = document.getElementById('event-detail-wrapper');
+        try {
+          const data = await API.get(`/events/${eventId}`);
+          this.event = data.event;
+
+          const isPast = new Date(this.event.dateTime) < new Date();
+          const organizer = this.event.organizerId || {};
+          
+          this.isEventOrganizer = this.currentUser && organizer._id && (organizer._id.toString() === this.currentUser._id.toString());
+
+          // Formatter helper for input datetime-local
+          const formatForInput = (dateStr) => {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toISOString().slice(0, 16);
+          };
+
+          const totalCapacity = this.event.ticketTypes.reduce((sum, t) => sum + t.capacity, 0);
+          const totalSold = this.event.ticketTypes.reduce((sum, t) => sum + t.sold, 0);
+
+          let roleSection = '';
+
+          // Determine content by user role
+          if (this.userRole === 'guest') {
+            roleSection = `
+              <div class="booking-card">
+                <div class="booking-card-header">
+                  <h3>🎫 Book Tickets</h3>
+                </div>
+                <div class="booking-card-body text-center" style="padding: 1.5rem 0;">
+                  <p class="text-secondary mb-lg">Please login to purchase tickets for this event.</p>
+                  <a href="/login" class="btn btn-primary btn-block">Sign In / Register</a>
+                </div>
+              </div>
+            `;
+          } else if (this.userRole === 'user') {
+            // Attendee Role
+            roleSection = isPast ? `
+              <div class="booking-card">
+                <div class="booking-card-header">
+                  <h3>🎫 Book Tickets</h3>
+                  <span class="badge badge-error">Event has ended</span>
+                </div>
+                <div class="booking-card-body">
+                  <p class="text-secondary">This event has already taken place. Booking is closed.</p>
+                </div>
+              </div>
+            ` : this.renderAttendeeBookingForm();
+          } else if (this.userRole === 'organizer' && this.isEventOrganizer) {
+            // Event Organizer of this event -> Edit Form (Title, Date, Time, Capacity)
+            roleSection = `
+              <div class="booking-card" style="border: 1px solid var(--primary-alpha);">
+                <div class="booking-card-header" style="background: rgba(139, 92, 246, 0.05);">
+                  <h3>✏️ Organizer controls</h3>
+                  <span class="badge badge-success">Your Event</span>
+                </div>
+                <div class="booking-card-body">
+                  <form id="organizer-edit-form" style="display:flex; flex-direction:column; gap:1.2rem;">
+                    <div class="form-group">
+                      <label class="form-label" for="edit-title">Event Name</label>
+                      <input type="text" id="edit-title" class="form-input" value="${Utils.escapeHTML(this.event.title)}" required>
+                    </div>
+                    
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label" for="edit-datetime">Date & Time</label>
+                        <input type="datetime-local" id="edit-datetime" class="form-input" value="${formatForInput(this.event.dateTime)}" required>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label">Tiers Capacity (Number of Participants)</label>
+                      <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                        ${this.event.ticketTypes.map((tt, idx) => `
+                          <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:0.8rem; align-items:center;">
+                            <span class="text-secondary" style="font-weight:600; font-size:0.9rem;">${tt.type} (Sold: ${tt.sold})</span>
+                            <input type="number" class="form-input edit-capacity" data-idx="${idx}" value="${tt.capacity}" min="${tt.sold}" required style="padding:0.4rem 0.6rem;">
+                          </div>
+                        `).join('')}
+                      </div>
+                      <p class="form-hint" style="margin-top:0.4rem;">Cannot set capacity below current tickets sold.</p>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block mt-md" id="save-org-btn">Save Changes</button>
+                  </form>
+                </div>
+              </div>
+            `;
+          } else if (this.userRole === 'organizer' && !this.isEventOrganizer) {
+            // Organizer that didn't enlist the event -> View Only
+            roleSection = `
+              <div class="booking-card">
+                <div class="booking-card-header">
+                  <h3>ℹ️ Viewing Status</h3>
+                </div>
+                <div class="booking-card-body text-center" style="padding: 1.5rem 0;">
+                  <p class="text-secondary">You are viewing this event as an external Organizer.</p>
+                  <p class="text-muted mt-sm" style="font-size:0.85rem;">Enlisted by: ${organizer.name || 'Another Organizer'}</p>
+                </div>
+              </div>
+            `;
+          } else if (this.userRole === 'admin') {
+            // Admin -> Full Edit Form (Title, Venue, Date, Time, Capacity, Prices, Delist)
+            roleSection = `
+              <div class="booking-card" style="border: 1px solid var(--accent-alpha);">
+                <div class="booking-card-header" style="background: rgba(6, 182, 212, 0.05);">
+                  <h3>⚡ Admin Controls</h3>
+                  <span class="badge badge-accent">Admin Mode</span>
+                </div>
+                <div class="booking-card-body">
+                  <form id="admin-edit-form" style="display:flex; flex-direction:column; gap:1.2rem;">
+                    <div class="form-group">
+                      <label class="form-label" for="adm-title">Event Name</label>
+                      <input type="text" id="adm-title" class="form-input" value="${Utils.escapeHTML(this.event.title)}" required>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="adm-venue">Venue</label>
+                      <input type="text" id="adm-venue" class="form-input" value="${Utils.escapeHTML(this.event.venue)}" required>
+                    </div>
+
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label" for="adm-datetime">Date & Time</label>
+                        <input type="datetime-local" id="adm-datetime" class="form-input" value="${formatForInput(this.event.dateTime)}" required>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label">Ticket Tiers Configuration</label>
+                      <div style="display:flex; flex-direction:column; gap:0.8rem; margin-top:0.5rem;">
+                        ${this.event.ticketTypes.map((tt, idx) => `
+                          <div style="border: 1px solid var(--border); padding: 0.8rem; border-radius:6px; display:flex; flex-direction:column; gap:0.5rem;">
+                            <div style="font-weight:600; color:var(--text-primary); font-size:0.9rem;">${tt.type} Tier (Sold: ${tt.sold})</div>
+                            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.8rem;">
+                              <div>
+                                <label class="form-hint" style="font-size:0.75rem;">Price (₹)</label>
+                                <input type="number" class="form-input adm-price" data-idx="${idx}" value="${tt.price}" min="0" step="0.01" required style="padding:0.3rem 0.5rem;">
+                              </div>
+                              <div>
+                                <label class="form-hint" style="font-size:0.75rem;">Capacity</label>
+                                <input type="number" class="form-input adm-capacity" data-idx="${idx}" value="${tt.capacity}" min="${tt.sold}" required style="padding:0.3rem 0.5rem;">
+                              </div>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block" id="save-adm-btn">Save Event Details</button>
+                    
+                    <button type="button" class="btn btn-danger btn-block" id="delist-btn" style="margin-top:0.5rem;">
+                      🛑 Delist Event
+                    </button>
+                  </form>
+                </div>
+              </div>
+            `;
+          }
+
+          container.innerHTML = `
+            <a href="/events" class="btn btn-ghost mb-lg">← Back to Events</a>
+
+            <div class="event-detail">
+              <div class="event-detail-main">
+                <div class="event-detail-image">
+                  <img src="${Utils.getEventImage(this.event)}" alt="${this.event.title}">
+                </div>
+
+                <span class="badge badge-info event-detail-category">${this.event.category}</span>
+                <h1 class="event-detail-title">${this.event.title}</h1>
+
+                <div class="event-detail-meta">
+                  <div class="event-detail-meta-item">
+                    <span class="event-detail-meta-icon">📅</span>
+                    <span>${Utils.formatDateTime(this.event.dateTime)}</span>
+                  </div>
+                  <div class="event-detail-meta-item">
+                    <span class="event-detail-meta-icon">📍</span>
+                    <span>${this.event.venue}</span>
+                  </div>
+                  <div class="event-detail-meta-item">
+                    <span class="event-detail-meta-icon">👤</span>
+                    <span>Organized by ${organizer.name || 'Unknown'}</span>
+                  </div>
+                </div>
+
+                <div class="event-detail-description">
+                  <h3 style="margin-bottom: var(--space-md); color: var(--text-primary);">About This Event</h3>
+                  <p>${this.event.description.replace(/\n/g, '<br>')}</p>
+                </div>
+              </div>
+
+              <!-- Sidebar: Custom Dynamic UI according to user role -->
+              <div class="booking-sidebar">
+                ${roleSection}
+              </div>
+            </div>
+          `;
+
+          // Attach event handlers based on active role forms
+          if (this.userRole === 'user' && !isPast) {
+            this.attachAttendeeBookingHandlers();
+          } else if (this.userRole === 'organizer' && this.isEventOrganizer) {
+            this.attachOrganizerHandlers();
+          } else if (this.userRole === 'admin') {
+            this.attachAdminHandlers();
+          }
+
+        } catch (error) {
+          this.renderError(error.message);
+        }
+      },
+
+      renderAttendeeBookingForm() {
+        const ticketOptions = this.event.ticketTypes.map(tt => {
+          const remaining = tt.capacity - tt.sold;
+          const isSoldOut = remaining <= 0;
+          return `
+            <div class="ticket-type-option ${isSoldOut ? 'sold-out' : ''}" data-type="${tt.type}" data-price="${tt.price}" data-remaining="${remaining}" ${isSoldOut ? 'style="opacity:0.5;pointer-events:none;"' : ''}>
+              <div>
+                <div class="ticket-type-name">${tt.type}</div>
+                <div class="ticket-type-info">${isSoldOut ? 'Sold Out' : `${remaining} remaining`}</div>
+              </div>
+              <div class="ticket-type-price">${tt.price === 0 ? 'Free' : Utils.formatCurrency(tt.price)}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="booking-card">
+            <div class="booking-card-header">
+              <h3>🎫 Book Tickets</h3>
+            </div>
+            <div class="booking-card-body">
+              <div id="ticket-types-list">${ticketOptions}</div>
+
+              <div id="quantity-section" class="hidden">
+                <label class="form-label" style="margin-top: 1.5rem;">Select Tickets Count</label>
+                <div class="quantity-selector">
+                  <button class="quantity-btn" id="qty-minus" type="button">−</button>
+                  <span class="quantity-value" id="qty-value">1</span>
+                  <button class="quantity-btn" id="qty-plus" type="button">+</button>
+                </div>
+
+                <div class="booking-total">
+                  <span class="booking-total-label">Total Amount</span>
+                  <span class="booking-total-value" id="booking-total">₹0.00</span>
+                </div>
+
+                <div id="attendee-details-container" class="attendee-fields" style="margin-top:1.5rem;">
+                  <!-- Dynamic forms generate here -->
+                </div>
+
+                <button class="btn btn-primary btn-block btn-lg mt-lg" id="book-now-btn">
+                  Book Tickets
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      },
+
+      attachAttendeeBookingHandlers() {
+        const options = document.querySelectorAll('.ticket-type-option:not(.sold-out)');
+        const quantitySection = document.getElementById('quantity-section');
+        const qtyValue = document.getElementById('qty-value');
+        const totalEl = document.getElementById('booking-total');
+        const bookBtn = document.getElementById('book-now-btn');
+        const detailsContainer = document.getElementById('attendee-details-container');
+
+        const updateTotal = () => {
+          if (totalEl) totalEl.textContent = this.price === 0 ? 'Free' : Utils.formatCurrency(this.price * this.quantity);
+        };
+
+        const renderAttendeeForms = () => {
+          if (!detailsContainer) return;
+          
+          detailsContainer.innerHTML = Array.from({ length: this.quantity }, (_, idx) => `
+            <div class="attendee-card" style="border: 1px solid var(--border); padding:1rem; border-radius:8px; margin-bottom:1rem; background:rgba(255,255,255,0.01);">
+              <h4 style="margin-bottom:0.8rem; font-size:0.95rem; color:var(--primary); font-weight:700;">Member ${idx + 1} Details</h4>
+              
+              <div class="form-group" style="margin-bottom:0.8rem;">
+                <label class="form-label" style="font-size:0.8rem;">Full Name</label>
+                <input type="text" class="form-input member-name" required placeholder="Name">
+              </div>
+
+              <div class="form-row" style="margin-bottom:0.8rem; display:grid; grid-template-columns:1fr 1.2fr; gap:0.5rem;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:0.8rem;">Age</label>
+                  <input type="number" class="form-input member-age" min="1" max="120" required placeholder="Age">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:0.8rem;">Gender</label>
+                  <select class="form-input member-gender" required>
+                    <option value="" disabled selected>Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Others">Others</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:0.8rem;">Phone Number</label>
+                  <input type="tel" class="form-input member-phone" required placeholder="Phone">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:0.8rem;">Email ID</label>
+                  <input type="email" class="form-input member-email" required placeholder="Email">
+                </div>
+              </div>
+            </div>
+          `).join('');
+        };
+
+        options.forEach(opt => {
+          opt.addEventListener('click', () => {
+            options.forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+            this.selectedType = opt.dataset.type;
+            this.price = parseFloat(opt.dataset.price);
+            this.maxQuantity = Math.min(10, parseInt(opt.dataset.remaining, 10));
+            this.quantity = 1;
+            if (qtyValue) qtyValue.textContent = '1';
+            updateTotal();
+            renderAttendeeForms();
+            if (quantitySection) quantitySection.classList.remove('hidden');
+          });
+        });
+
+        const minusBtn = document.getElementById('qty-minus');
+        const plusBtn = document.getElementById('qty-plus');
+
+        if (minusBtn) {
+          minusBtn.addEventListener('click', () => {
+            if (this.quantity > 1) {
+              this.quantity--;
+              if (qtyValue) qtyValue.textContent = this.quantity;
+              updateTotal();
+              renderAttendeeForms();
+            }
+          });
+        }
+
+        if (plusBtn) {
+          plusBtn.addEventListener('click', () => {
+            if (this.quantity < this.maxQuantity) {
+              this.quantity++;
+              if (qtyValue) qtyValue.textContent = this.quantity;
+              updateTotal();
+              renderAttendeeForms();
+            }
+          });
+        }
+
+        if (bookBtn) {
+          bookBtn.addEventListener('click', async () => {
+            const nameInputs = document.querySelectorAll('.member-name');
+            const ageInputs = document.querySelectorAll('.member-age');
+            const genderInputs = document.querySelectorAll('.member-gender');
+            const phoneInputs = document.querySelectorAll('.member-phone');
+            const emailInputs = document.querySelectorAll('.member-email');
+
+            const attendees = [];
+            for (let i = 0; i < nameInputs.length; i++) {
+              const name = nameInputs[i].value.trim();
+              const age = parseInt(ageInputs[i].value, 10);
+              const gender = genderInputs[i].value;
+              const phone = phoneInputs[i].value.trim();
+              const email = emailInputs[i].value.trim();
+
+              if (!name || isNaN(age) || !gender || !phone || !email) {
+                Toast.show('Please fill in complete details for all members.', 'warning');
+                return;
+              }
+              attendees.push({ name, age, gender, phone, email });
+            }
+
+            bookBtn.disabled = true;
+            bookBtn.innerHTML = '<span class="spinner"></span> Booking...';
+
+            try {
+              const data = await API.post('/bookings', {
+                eventId: this.event._id,
+                ticketType: this.selectedType,
+                quantity: this.quantity,
+                attendees
+              });
+
+              if (data.booking.paymentStatus === 'completed') {
+                Toast.show('Tickets booked successfully!', 'success');
+                setTimeout(() => {
+                  window.location.href = '/dashboard';
+                }, 800);
+              } else {
+                Toast.show('Booking created. Proceeding to payment.', 'success');
+                setTimeout(() => {
+                  window.location.href = `/checkout/${data.booking._id}`;
+                }, 800);
+              }
+            } catch (err) {
+              Toast.show(err.message, 'error');
+              bookBtn.disabled = false;
+              bookBtn.textContent = 'Book Tickets';
+            }
+          });
+        }
+      },
+
+      attachOrganizerHandlers() {
+        const form = document.getElementById('organizer-edit-form');
+        const saveBtn = document.getElementById('save-org-btn');
+
+        if (form) {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner"></span> Saving...';
+
+            const title = document.getElementById('edit-title').value.trim();
+            const dateTimeVal = document.getElementById('edit-datetime').value;
+
+            if (new Date(dateTimeVal) < new Date() && new Date(dateTimeVal).getTime() !== new Date(this.event.dateTime).getTime()) {
+              Toast.show('Start date and time cannot be in the past.', 'error');
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Save Changes';
+              return;
+            }
+
+            // Map edited capacities back into ticketTypes array
+            const ticketTypes = this.event.ticketTypes.map((tt, idx) => {
+              const capInput = document.querySelector(`.edit-capacity[data-idx="${idx}"]`);
+              const newCapacity = parseInt(capInput.value, 10);
+              return {
+                type: tt.type,
+                price: tt.price,
+                capacity: newCapacity
+              };
+            });
+
+            try {
+              await API.put(`/events/${this.event._id}`, {
+                title,
+                dateTime: dateTimeVal,
+                ticketTypes
+              });
+
+              Toast.show('Event details updated successfully!', 'success');
+              // Reload page to refresh UI state
+              setTimeout(() => {
+                window.location.reload();
+              }, 800);
+            } catch (err) {
+              Toast.show(err.message, 'error');
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Save Changes';
+            }
+          });
+        }
+      },
+
+      attachAdminHandlers() {
+        const form = document.getElementById('admin-edit-form');
+        const saveBtn = document.getElementById('save-adm-btn');
+        const delistBtn = document.getElementById('delist-btn');
+
+        if (form) {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner"></span> Saving...';
+
+            const title = document.getElementById('adm-title').value.trim();
+            const venue = document.getElementById('adm-venue').value.trim();
+            const dateTimeVal = document.getElementById('adm-datetime').value;
+
+            if (new Date(dateTimeVal) < new Date() && new Date(dateTimeVal).getTime() !== new Date(this.event.dateTime).getTime()) {
+              Toast.show('Start date and time cannot be in the past.', 'error');
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Save Event Details';
+              return;
+            }
+
+            // Map prices and capacities
+            const ticketTypes = this.event.ticketTypes.map((tt, idx) => {
+              const priceInput = document.querySelector(`.adm-price[data-idx="${idx}"]`);
+              const capInput = document.querySelector(`.adm-capacity[data-idx="${idx}"]`);
+              return {
+                type: tt.type,
+                price: parseFloat(priceInput.value),
+                capacity: parseInt(capInput.value, 10)
+              };
+            });
+
+            try {
+              await API.put(`/events/${this.event._id}`, {
+                title,
+                venue,
+                dateTime: dateTimeVal,
+                ticketTypes
+              });
+
+              Toast.show('Event configuration updated by Admin!', 'success');
+              setTimeout(() => {
+                window.location.reload();
+              }, 800);
+            } catch (err) {
+              Toast.show(err.message, 'error');
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Save Event Details';
+            }
+          });
+        }
+
+        if (delistBtn) {
+          delistBtn.addEventListener('click', () => {
+            Modal.confirm('Delist Event', 'Are you sure you want to delist/cancel this event? This action will set event status to cancelled.', async () => {
+              delistBtn.disabled = true;
+              delistBtn.innerHTML = '<span class="spinner"></span> Delisting...';
+              try {
+                await API.delete(`/events/${this.event._id}`);
+                Toast.show('Event delisted successfully!', 'success');
+                setTimeout(() => {
+                  window.location.href = '/events';
+                }, 800);
+              } catch (err) {
+                Toast.show(err.message, 'error');
+                delistBtn.disabled = false;
+                delistBtn.textContent = '🛑 Delist Event';
+              }
+            });
+          });
+        }
+      },
+
+      renderError(msg) {
+        const container = document.getElementById('event-detail-wrapper');
+        if (container) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">⚠️</div>
+              <h3 class="empty-state-title">Error Loading Event</h3>
+              <p class="empty-state-text">${msg}</p>
+              <a href="/events" class="btn btn-primary">Back to Events</a>
+            </div>
+          `;
+        }
+      }
+    };
+
+    window.UnifiedDetailPage = UnifiedDetailPage;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      UnifiedDetailPage.init();
+    });
+  </script>
+</body>
+
+</html>

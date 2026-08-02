@@ -1,0 +1,207 @@
+.create-event-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-6);
+  max-width: 1320px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.create-event-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-8);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.create-event-header a {
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 20px;
+  transition: color 0.2s ease;
+}
+
+.create-event-header a:hover {
+  color: var(--text-primary);
+}
+
+.create-event-header h1 {
+  font-size: 28px;
+  margin: 0;
+}
+
+.create-event-content {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: var(--sp-8);
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .create-event-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-8);
+  box-shadow: var(--shadow-card);
+}
+
+.qr-preview-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--sp-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 520px;
+  position: sticky;
+  top: var(--sp-6);
+  box-shadow: var(--shadow-card);
+}
+
+.qr-preview-empty {
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.qr-preview-empty i {
+  font-size: 48px;
+  margin-bottom: var(--sp-4);
+  display: block;
+  color: var(--border-strong);
+}
+
+.qr-preview-empty p {
+  font-size: 14px;
+  margin-bottom: var(--sp-2);
+}
+
+.qr-preview-content {
+  text-align: center;
+  width: 100%;
+}
+
+.qr-code-container {
+  background: rgb(255, 255, 255);
+  padding: var(--sp-5);
+  border-radius: var(--radius);
+  margin-bottom: var(--sp-6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#qrCode img {
+  max-width: 240px;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.qr-event-info {
+  text-align: left;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: var(--sp-5);
+  margin-top: var(--sp-4);
+}
+
+.qr-event-info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.qr-event-info-row:last-child {
+  border-bottom: none;
+}
+
+.qr-event-info-row strong {
+  color: var(--gold);
+}
+
+.event-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+
+@media (max-width: 600px) {
+  .event-type-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.event-type-option {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-3);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--surface-raised);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.event-type-option:hover {
+  border-color: var(--gold);
+  background: rgba(212, 162, 58, 0.08);
+  color: var(--text-primary);
+}
+
+.event-type-option.selected {
+  border-color: var(--gold);
+  background: rgba(212, 162, 58, 0.12);
+  color: var(--gold-bright);
+}
+
+.event-type-option i {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+
+.price-range-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+}
+
+.tier-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+@media (max-width: 600px) {
+  .tier-row {
+    grid-template-columns: 1fr;
+    gap: var(--sp-2);
+    padding: var(--sp-4);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .tier-row button {
+    width: 100%;
+    margin-top: var(--sp-2);
+  }
+}

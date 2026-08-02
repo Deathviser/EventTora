@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendee Dashboard - EventTora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</head>
+
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <span class="logo-icon"><i class="ti ti-ticket"></i></span>
+        <span>Event<span class="logo-accent">Tora</span></span>
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+        <span class="hamburger"></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-auth" id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content" id="app">
+    <div class="page-container">
+      <div class="section-header">
+        <h1 class="section-title">My Dashboard</h1>
+        <p class="section-subtitle" id="dashboard-welcome">Welcome back! Here are your bookings and tickets.</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="dashboard-tabs">
+        <button class="dashboard-tab active" data-tab="bookings">📋 My Bookings</button>
+        <button class="dashboard-tab" data-tab="tickets">🎫 My Tickets</button>
+      </div>
+
+      <!-- Dashboard Content Container -->
+      <div id="dashboard-content">
+        <div class="loading-screen">
+          <div class="loader-container">
+            <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
+            <p class="loader-text">Loading your dashboard...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>EventTora</strong>
+        <span class="footer-tagline">Where every event comes to life</span>
+      </div>
+      <div class="footer-links">
+        <a href="/events">Events</a>
+        <a href="/login">Login</a>
+        <a href="/register">Signup</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2026 EventTora. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Close modal">&times;</button>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const DashboardPage = {
+      async init() {
+        const user = API.getUser();
+        if (user) {
+          const welcomeEl = document.getElementById('dashboard-welcome');
+          if (welcomeEl) welcomeEl.textContent = `Welcome back, ${user.name}! Here are your bookings and tickets.`;
+        }
+        
+        this.attachTabHandlers();
+        await this.loadBookings();
+      },
+
+      attachTabHandlers() {
+        const tabs = document.querySelectorAll('.dashboard-tab');
+        tabs.forEach(tab => {
+          tab.addEventListener('click', async () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+
+            const tabName = tab.dataset.tab;
+            if (tabName === 'bookings') await this.loadBookings();
+            else if (tabName === 'tickets') await this.loadTickets();
+          });
+        });
+      },
+
+      async loadBookings() {
+        const container = document.getElementById('dashboard-content');
+        if (!container) return;
+
+        try {
+          const data = await API.get('/bookings');
+          const bookings = data.bookings;
+
+          if (bookings.length === 0) {
+            container.innerHTML = `
+              <div class="empty-state">
+                <div class="empty-state-icon">🎫</div>
+                <h3 class="empty-state-title">No bookings yet</h3>
+                <p class="empty-state-text">Browse events and book your first tickets!</p>
+                <a href="/events" class="btn btn-primary">Browse Events</a>
+              </div>
+            `;
+            return;
+          }
+
+          container.innerHTML = `
+            <div class="table-wrapper">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Ticket Type</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Reference</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${bookings.map(b => {
+                    const event = b.eventId || {};
+                    return `
+                      <tr>
+                        <td style="font-weight:600;">${event.title || 'N/A'}</td>
+                        <td>${b.ticketType}</td>
+                        <td>${b.quantity}</td>
+                        <td>${Utils.formatCurrency(b.totalAmount)}</td>
+                        <td><span class="badge ${Utils.getStatusBadge(b.paymentStatus)}">${b.paymentStatus}</span></td>
+                        <td style="font-family:monospace;font-size:0.8rem;">${b.bookingReference}</td>
+                        <td>${Utils.formatDate(b.createdAt)}</td>
+                        <td>
+                          ${b.paymentStatus === 'pending' ? `<a href="/checkout/${b._id}" class="btn btn-primary btn-sm">Pay Now</a>` : ''}
+                          ${b.paymentStatus === 'completed' ? `<button class="btn btn-secondary btn-sm" onclick="DashboardPage.viewTickets('${b._id}')">Tickets</button>` : ''}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } catch (error) {
+          container.innerHTML = `<div class="empty-state"><p class="text-error">${error.message}</p></div>`;
+        }
+      },
+
+      async loadTickets() {
+        const container = document.getElementById('dashboard-content');
+        if (!container) return;
+
+        try {
+          const data = await API.get('/bookings');
+          const confirmedBookings = data.bookings.filter(b => b.paymentStatus === 'completed');
+
+          if (confirmedBookings.length === 0) {
+            container.innerHTML = `
+              <div class="empty-state">
+                <div class="empty-state-icon">🎫</div>
+                <h3 class="empty-state-title">No tickets yet</h3>
+                <p class="empty-state-text">Complete a booking to get your QR-coded tickets!</p>
+              </div>
+            `;
+            return;
+          }
+
+          let ticketsHTML = '<div class="events-grid">';
+
+          for (const booking of confirmedBookings) {
+            try {
+              const detail = await API.get(`/bookings/${booking._id}`);
+              const tickets = detail.tickets || [];
+              const event = detail.booking.eventId || {};
+
+              for (const ticket of tickets) {
+                const attendee = ticket.attendee || {};
+                const qrData = ticket.qrData || '';
+                const qrFieldId = `qr-data-${ticket._id}`;
+                ticketsHTML += `
+                  <div class="ticket-card">
+                    <div class="ticket-card-header">
+                      <h3 style="font-weight:700;">${event.title || 'Event'}</h3>
+                      <p class="text-secondary" style="font-size:0.85rem;">${event.dateTime ? Utils.formatDateTime(event.dateTime) : ''}</p>
+                    </div>
+                    <div class="ticket-card-body">
+                      <div class="ticket-qr">
+                        ${ticket.qrCode ? `<img src="${ticket.qrCode}" alt="QR Code">` : '<p>No QR</p>'}
+                      </div>
+                      <div class="ticket-info">
+                        <div class="ticket-info-row">
+                          <span class="ticket-info-label">Attendee</span>
+                          <span class="ticket-info-value">${attendee.name || 'N/A'}</span>
+                        </div>
+                        <div class="ticket-info-row">
+                          <span class="ticket-info-label">Type</span>
+                          <span class="ticket-info-value">${ticket.ticketType}</span>
+                        </div>
+                        <div class="ticket-info-row">
+                          <span class="ticket-info-label">Venue</span>
+                          <span class="ticket-info-value">${event.venue || 'N/A'}</span>
+                        </div>
+                        <div class="ticket-info-row">
+                          <span class="ticket-info-label">Status</span>
+                          <span class="ticket-info-value">
+                            <span class="badge ${Utils.getStatusBadge(ticket.checkInStatus)}">${ticket.checkInStatus === 'checked_in' ? 'Checked In' : 'Valid'}</span>
+                          </span>
+                        </div>
+                        <div class="ticket-info-row">
+                          <span class="ticket-info-label">Ref</span>
+                          <span class="ticket-info-value" style="font-family:monospace;font-size:0.78rem;">${booking.bookingReference}</span>
+                        </div>
+                        ${qrData ? `
+                          <textarea id="${qrFieldId}" class="hidden">${Utils.escapeHTML(qrData)}</textarea>
+                          <button class="btn btn-secondary btn-sm mt-md" onclick="DashboardPage.copyQRData('${qrFieldId}')">
+                            Copy QR Data
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }
+            } catch (err) {
+              // Skip errors
+            }
+          }
+
+          ticketsHTML += '</div>';
+          container.innerHTML = ticketsHTML;
+        } catch (error) {
+          container.innerHTML = `<div class="empty-state"><p class="text-error">${error.message}</p></div>`;
+        }
+      },
+
+      async viewTickets(bookingId) {
+        const tabs = document.querySelectorAll('.dashboard-tab');
+        tabs.forEach(t => t.classList.remove('active'));
+        tabs[1].classList.add('active');
+        await this.loadTickets();
+      },
+
+      async copyQRData(fieldId) {
+        const field = document.getElementById(fieldId);
+        if (!field || !field.value) {
+          Toast.show('QR data is not available for this ticket.', 'error');
+          return;
+        }
+
+        try {
+          await Utils.copyText(field.value);
+          Toast.show('QR data copied. Paste it into Manual Check-In.', 'success');
+        } catch (error) {
+          Toast.show('Could not copy QR data. Select the QR payload manually.', 'error');
+        }
+      }
+    };
+
+    window.DashboardPage = DashboardPage;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      DashboardPage.init();
+    });
+  </script>
+</body>
+
+</html>

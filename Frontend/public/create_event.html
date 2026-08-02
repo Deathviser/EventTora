@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create Event - EventTora">
+  <title>Create New Event - EventTora</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+
+  <link rel="stylesheet" href="/preview/css/preview.css">
+  <link rel="stylesheet" href="/preview/css/create_event.css">
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+</head>
+
+<body data-theme="dark">
+  <nav class="navbar" id="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <span class="logo-icon"><i class="ti ti-ticket"></i></span>
+        <span>Event<span class="logo-accent">Tora</span></span>
+      </a>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false">
+        <span class="hamburger"></span>
+      </button>
+      <div class="nav-menu" id="nav-menu">
+        <div class="nav-links" id="nav-links"></div>
+        <div class="nav-auth" id="nav-auth"></div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <div class="create-event-container">
+      <div class="create-event-header">
+        <a href="/organizer" title="Back to dashboard"><i class="ti ti-arrow-left"></i></a>
+        <h1>Create New Event</h1>
+      </div>
+
+      <div class="create-event-content">
+        <!-- Left Column: Form -->
+        <div class="form-section">
+          <form id="createEventForm">
+            <!-- Event Basic Info -->
+            <div class="field form-group">
+              <input type="text" id="eventTitle" placeholder=" " required>
+              <label>Event Title *</label>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="field form-group">
+              <textarea id="eventDescription" placeholder=" " required></textarea>
+              <label>Description *</label>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+            <!-- Event Type -->
+            <div style="margin-bottom:var(--sp-4);" class="form-group">
+              <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Event Type *</label>
+              <div class="event-type-grid" id="eventTypeGrid">
+                <div class="event-type-option" data-type="conference"><i class="ti ti-microphone-2"></i> Conference</div>
+                <div class="event-type-option" data-type="concert"><i class="ti ti-music"></i> Concert</div>
+                <div class="event-type-option" data-type="workshop"><i class="ti ti-tool"></i> Workshop</div>
+                <div class="event-type-option" data-type="sports"><i class="ti ti-ball-football"></i> Sports</div>
+                <div class="event-type-option" data-type="exhibition"><i class="ti ti-palette"></i> Exhibition</div>
+                <div class="event-type-option" data-type="festival"><i class="ti ti-sparkles"></i> Festival</div>
+              </div>
+              <input type="hidden" id="eventType" required>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="field-row">
+              <div class="field form-group" style="margin-bottom:0;">
+                <input type="date" id="eventDate" required>
+                <label>Event Date *</label>
+                <div class="error-message"></div>
+              </div>
+              <div class="field form-group" style="margin-bottom:0;">
+                <input type="time" id="eventTime" required>
+                <label>Event Time *</label>
+                <div class="error-message"></div>
+              </div>
+            </div>
+
+            <div class="field form-group">
+              <input type="text" id="eventVenue" placeholder=" " required>
+              <label>Venue *</label>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="field form-group">
+              <input type="number" id="eventCapacity" placeholder=" " min="1" readonly required style="opacity:0.8; cursor:not-allowed;">
+              <label>Total Capacity (Calculated from Tiers) *</label>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+            <!-- Ticket Price Range -->
+            <div style="margin-bottom:var(--sp-5);" class="form-group">
+              <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:8px;">Ticket Price Range *</label>
+              <div class="price-range-inputs">
+                <div class="field form-group" style="margin-bottom:0;">
+                  <input type="number" id="minPrice" placeholder=" " min="0" step="1" required>
+                  <label>Min Price (₹)</label>
+                  <div class="error-message"></div>
+                </div>
+                <div class="field form-group" style="margin-bottom:0;">
+                  <input type="number" id="maxPrice" placeholder=" " min="0" step="1" required>
+                  <label>Max Price (₹)</label>
+                  <div class="error-message"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ticket Tiers -->
+            <div style="margin-bottom:var(--sp-6);" class="form-group">
+              <label style="display:block; font-size:11px; font-family:var(--font-mono); color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px;">Ticket Tiers *</label>
+              <div id="ticketTiers">
+                <!-- Tier rows populate here -->
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm btn-block" id="addTierBtn" style="margin-top: var(--sp-3);">
+                <i class="ti ti-plus"></i> Add Ticket Tier
+              </button>
+              <div class="error-message"></div>
+            </div>
+
+            <div class="ticket-divider" style="margin: 28px 0;"></div>
+
+            <div class="field form-group">
+              <input type="url" id="eventImage" placeholder=" ">
+              <label>Event Image URL (Optional)</label>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex gap-4" style="margin-top:var(--sp-6); display:flex; gap:1rem;">
+              <button type="button" class="btn btn-secondary" onclick="window.location.href='/organizer';" style="flex:1;">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="submitBtn" style="flex:1;">
+                <span id="submitText">Create Event & QR</span>
+                <span id="submitSpinner" style="display: none;"><span class="spinner"></span></span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Column: QR Code Preview -->
+        <div class="qr-preview-section">
+          <div class="qr-preview-empty" id="qrEmpty">
+            <i class="ti ti-qrcode"></i>
+            <p>Fill in the event details to generate a QR code</p>
+          </div>
+
+          <div class="qr-preview-content" id="qrPreview" style="display: none;">
+            <p style="font-size: 11px; font-family: var(--font-mono); color: var(--text-muted); margin-bottom: var(--sp-4); text-transform:uppercase; letter-spacing:0.06em;">Event QR Code</p>
+            <div class="qr-code-container">
+              <div id="qrCode"></div>
+            </div>
+            <div class="qr-event-info" id="qrEventInfo">
+              <!-- Will be populated -->
+            </div>
+            <button class="btn btn-secondary btn-block mt-4" id="downloadQrBtn">
+              <i class="ti ti-download"></i> Download QR Code
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer" id="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <strong>EventTora</strong>
+        <span class="footer-tagline">Where every event comes to life</span>
+      </div>
+      <div class="footer-links">
+        <a href="/events">Events</a>
+        <a href="/login">Login</a>
+        <a href="/register">Signup</a>
+      </div>
+      <div class="footer-copy">
+        <p>&copy; 2026 EventTora. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // State management
+    const formState = {
+      eventTitle: '',
+      eventDescription: '',
+      eventType: '',
+      eventDate: '',
+      eventTime: '',
+      eventVenue: '',
+      eventCapacity: 0,
+      minPrice: '',
+      maxPrice: '',
+      ticketTiers: [],
+      eventImage: '',
+      qrImageUrl: ''
+    };
+
+    const form = document.getElementById('createEventForm');
+    const eventTypeGrid = document.getElementById('eventTypeGrid');
+    const qrEmpty = document.getElementById('qrEmpty');
+    const qrPreview = document.getElementById('qrPreview');
+    const addTierBtn = document.getElementById('addTierBtn');
+    const ticketTiersContainer = document.getElementById('ticketTiers');
+
+    // Float label class listener helper
+    const setupInputListeners = (el) => {
+      const handler = () => {
+        if (el.value.trim() !== "") el.classList.add('has-value');
+        else el.classList.remove('has-value');
+      };
+      el.addEventListener('input', handler);
+      el.addEventListener('blur', handler);
+      handler();
+    };
+
+    // Attach float labels behavior
+    document.querySelectorAll('.field input, .field textarea').forEach(setupInputListeners);
+
+    // Initialize event type selection
+    eventTypeGrid.querySelectorAll('.event-type-option').forEach(option => {
+      option.addEventListener('click', () => {
+        eventTypeGrid.querySelectorAll('.event-type-option').forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        formState.eventType = option.dataset.type;
+        document.getElementById('eventType').value = option.dataset.type;
+        generateQRPreview();
+      });
+    });
+
+    // Add initial ticket tier
+    addTicketTier('General', 0, 100);
+
+    // Add tier button
+    addTierBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      addTicketTier('', 0, 100);
+    });
+
+    function addTicketTier(name = '', price = 0, capacity = 100) {
+      const isFirst = ticketTiersContainer.children.length === 0;
+      const tierHtml = `
+        <div class="ticket-tier tier-row" style="margin-bottom:1rem; display:flex; gap:0.5rem; align-items:center;">
+          <div class="field" style="margin-bottom:0; flex:1.5;">
+            <input type="text" placeholder=" " value="${name}" class="tier-name" required>
+            <label>Tier Name</label>
+          </div>
+          <div class="field" style="margin-bottom:0; flex:1;">
+            <input type="number" placeholder=" " value="${price}" min="0" step="0.01" class="tier-price" required>
+            <label>Price (₹)</label>
+          </div>
+          <div class="field" style="margin-bottom:0; flex:1;">
+            <input type="number" placeholder=" " value="${capacity}" min="1" class="tier-capacity" required>
+            <label>Capacity</label>
+          </div>
+          <button type="button" class="btn btn-danger btn-icon" onclick="removeTicketTier(this)" ${isFirst ? 'style="display:none;"' : ''} style="align-self:center; height:45px; width:45px; display:flex; align-items:center; justify-content:center;">✕</button>
+        </div>
+      `;
+      ticketTiersContainer.insertAdjacentHTML('beforeend', tierHtml);
+
+      // Add event listeners to new tier inputs
+      const newTier = ticketTiersContainer.lastElementChild;
+      newTier.querySelectorAll('input').forEach(input => {
+        setupInputListeners(input);
+        input.addEventListener('input', () => {
+          calculateTotalCapacity();
+          generateQRPreview();
+        });
+        input.addEventListener('change', () => {
+          calculateTotalCapacity();
+          generateQRPreview();
+        });
+      });
+      calculateTotalCapacity();
+    }
+
+    function removeTicketTier(button) {
+      const tier = button.closest('.ticket-tier');
+      if (tier) {
+        tier.remove();
+        calculateTotalCapacity();
+        generateQRPreview();
+      }
+    }
+
+    function calculateTotalCapacity() {
+      let total = 0;
+      document.querySelectorAll('.tier-capacity').forEach(el => {
+        total += parseInt(el.value, 10) || 0;
+      });
+      const capacityInput = document.getElementById('eventCapacity');
+      if (capacityInput) {
+        capacityInput.value = total;
+        capacityInput.classList.add('has-value');
+        formState.eventCapacity = total;
+      }
+    }
+
+    // Form input listeners
+    const attachFormInputListener = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', (e) => {
+          formState[key] = e.target.value;
+          generateQRPreview();
+        });
+        el.addEventListener('change', (e) => {
+          formState[key] = e.target.value;
+          generateQRPreview();
+        });
+      }
+    };
+
+    attachFormInputListener('eventTitle', 'eventTitle');
+    attachFormInputListener('eventDescription', 'eventDescription');
+    attachFormInputListener('eventDate', 'eventDate');
+    attachFormInputListener('eventTime', 'eventTime');
+    attachFormInputListener('eventVenue', 'eventVenue');
+    attachFormInputListener('minPrice', 'minPrice');
+    attachFormInputListener('maxPrice', 'maxPrice');
+    attachFormInputListener('eventImage', 'eventImage');
+
+    function generateQRPreview() {
+      if (!formState.eventTitle || !formState.eventType || !formState.eventDate || !formState.eventTime) {
+        qrPreview.style.display = 'none';
+        qrEmpty.style.display = 'flex';
+        return;
+      }
+
+      qrEmpty.style.display = 'none';
+      qrPreview.style.display = 'block';
+
+      // Prepare preview QR metadata
+      const mockEventId = 'event_preview_' + Date.now();
+      const qrData = {
+        eventId: mockEventId,
+        title: formState.eventTitle,
+        type: formState.eventType,
+        date: formState.eventDate,
+        time: formState.eventTime,
+        venue: formState.eventVenue || 'N/A',
+        priceRange: `₹${formState.minPrice || 0} - ₹${formState.maxPrice || 0}`,
+        timestamp: new Date().toISOString()
+      };
+
+      // Generate QR Code via QR Server API
+      const qrCodeContainer = document.getElementById('qrCode');
+      const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(JSON.stringify(qrData))}&color=1a1a2e&bgcolor=ffffff`;
+      
+      qrCodeContainer.innerHTML = `<img src="${qrImageUrl}" alt="Event QR Code" style="width:240px;height:240px;" />`;
+      formState.qrImageUrl = qrImageUrl;
+
+      // Update event details display
+      document.getElementById('qrEventInfo').innerHTML = `
+        <div class="qr-event-info-row"><span>Title:</span><strong>${formState.eventTitle}</strong></div>
+        <div class="qr-event-info-row"><span>Type:</span><strong>${formState.eventType}</strong></div>
+        <div class="qr-event-info-row"><span>Date:</span><strong>${formState.eventDate}</strong></div>
+        <div class="qr-event-info-row"><span>Time:</span><strong>${formState.eventTime ? formState.eventTime.substring(0, 5) : ''}</strong></div>
+        <div class="qr-event-info-row"><span>Venue:</span><strong>${formState.eventVenue || 'N/A'}</strong></div>
+        <div class="qr-event-info-row"><span>Capacity:</span><strong>${formState.eventCapacity}</strong></div>
+        <div class="qr-event-info-row"><span>Price:</span><strong>₹${formState.minPrice || 0} - ₹${formState.maxPrice || 0}</strong></div>
+      `;
+    }
+
+    // Download QR Code
+    document.getElementById('downloadQrBtn').addEventListener('click', () => {
+      if (formState.qrImageUrl) {
+        const link = document.createElement('a');
+        link.href = formState.qrImageUrl;
+        link.download = `${formState.eventTitle}-qr-code.png`;
+        link.target = '_blank';
+        link.click();
+        showToast('QR code download opened!', 'success');
+      } else {
+        showToast('QR code not ready.', 'error');
+      }
+    });
+
+    // Form submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!validateForm()) return;
+
+      const tiers = [];
+      document.querySelectorAll('.ticket-tier').forEach(tier => {
+        const name = tier.querySelector('.tier-name').value.trim();
+        const price = parseFloat(tier.querySelector('.tier-price').value) || 0;
+        const capacity = parseInt(tier.querySelector('.tier-capacity').value, 10) || 100;
+        if (name) {
+          tiers.push({ name, price, capacity });
+        }
+      });
+
+      if (tiers.length === 0) {
+        showToast('Please add at least one ticket tier.', 'error');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitBtn');
+      const submitText = document.getElementById('submitText');
+      const submitSpinner = document.getElementById('submitSpinner');
+      submitBtn.disabled = true;
+      submitText.style.display = 'none';
+      submitSpinner.style.display = 'inline';
+
+      try {
+        const eventData = {
+          title: formState.eventTitle,
+          description: formState.eventDescription,
+          category: formState.eventType,
+          dateTime: `${formState.eventDate}T${formState.eventTime}`,
+          venue: formState.eventVenue,
+          ticketTypes: tiers.map(t => ({
+            type: t.name,
+            price: t.price,
+            capacity: t.capacity
+          })),
+          image: formState.eventImage
+        };
+
+        const response = await fetch('/api/events', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('ems_token')}`
+          },
+          body: JSON.stringify(eventData)
+        });
+
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.error || `HTTP error: ${response.status}`);
+        }
+
+        const result = await response.json();
+        const eventId = result.event._id;
+        const eventUrl = `${window.location.origin}/events/${eventId}`;
+
+        // Generate the real live QR code linking to the newly created event details
+        const qrCodeContainer = document.getElementById('qrCode');
+        const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(eventUrl)}&color=1a1a2e&bgcolor=ffffff`;
+        qrCodeContainer.innerHTML = `<img src="${qrImageUrl}" alt="Live Event QR Code" style="width:240px;height:240px;" />`;
+        formState.qrImageUrl = qrImageUrl;
+
+        // Show live info on right panel
+        document.getElementById('qrEventInfo').innerHTML = `
+          <div class="qr-event-info-row"><span>Status:</span><strong class="text-success">Live & Published</strong></div>
+          <div class="qr-event-info-row"><span>URL:</span><a href="${eventUrl}" target="_blank" style="color:var(--primary); text-decoration:underline; font-size:12px; font-weight:600;">View Live Page</a></div>
+          <div class="qr-event-info-row"><span>Title:</span><strong>${result.event.title}</strong></div>
+          <div class="qr-event-info-row"><span>Type:</span><strong>${result.event.category}</strong></div>
+          <div class="qr-event-info-row"><span>Date:</span><strong>${formState.eventDate}</strong></div>
+          <div class="qr-event-info-row"><span>Time:</span><strong>${formState.eventTime ? formState.eventTime.substring(0, 5) : ''}</strong></div>
+          <div class="qr-event-info-row"><span>Venue:</span><strong>${result.event.venue}</strong></div>
+          <div class="qr-event-info-row"><span>Capacity:</span><strong>${result.event.ticketTypes.reduce((sum, t) => sum + t.capacity, 0)}</strong></div>
+        `;
+
+        qrEmpty.style.display = 'none';
+        qrPreview.style.display = 'block';
+
+        showToast('Event created successfully! 🎉 QR code generated.', 'success');
+
+        // Dynamically replace form action buttons to let the user navigate when ready
+        const actionsDiv = document.querySelector('.form-actions') || document.querySelector('.flex.gap-4');
+        if (actionsDiv) {
+          actionsDiv.innerHTML = `
+            <a href="/organizer" class="btn btn-secondary" style="flex:1; text-align:center;">← Go to Dashboard</a>
+            <a href="${eventUrl}" target="_blank" class="btn btn-primary" style="flex:1; text-align:center;">View Live Event</a>
+          `;
+        }
+
+        // Disable form fields to indicate completion
+        form.querySelectorAll('input, textarea, button, select').forEach(el => {
+          if (!el.classList.contains('btn') && el.tagName !== 'A') el.disabled = true;
+        });
+
+      } catch (error) {
+        console.error('Error creating event:', error);
+        showToast(error.message, 'error');
+        submitBtn.disabled = false;
+        submitText.style.display = 'inline';
+        submitSpinner.style.display = 'none';
+      }
+    });
+
+    function validateForm() {
+      let isValid = true;
+
+      // Clear previous error messages
+      document.querySelectorAll('.error-message').forEach(msg => msg.classList.remove('show'));
+
+      // Validate required fields
+      const requiredFields = [
+        { id: 'eventTitle', name: 'Event Title' },
+        { id: 'eventDescription', name: 'Description' },
+        { id: 'eventType', name: 'Event Type' },
+        { id: 'eventDate', name: 'Event Date' },
+        { id: 'eventTime', name: 'Event Time' },
+        { id: 'eventVenue', name: 'Venue' },
+        { id: 'minPrice', name: 'Min Price' },
+        { id: 'maxPrice', name: 'Max Price' }
+      ];
+
+      requiredFields.forEach(field => {
+        const element = document.getElementById(field.id);
+        if (!element || !element.value) {
+          isValid = false;
+          const errorMsg = element?.closest('.form-group')?.querySelector('.error-message');
+          if (errorMsg) {
+            errorMsg.textContent = `${field.name} is required`;
+            errorMsg.classList.add('show');
+          }
+        }
+      });
+
+      const minPrice = parseFloat(document.getElementById('minPrice').value || 0);
+      const maxPrice = parseFloat(document.getElementById('maxPrice').value || 0);
+      if (maxPrice < minPrice) {
+        isValid = false;
+        showToast('Max price must be greater than or equal to min price.', 'error');
+      }
+
+      const dateVal = document.getElementById('eventDate').value;
+      const timeVal = document.getElementById('eventTime').value;
+      if (dateVal && timeVal) {
+        const start = new Date(`${dateVal}T${timeVal}`);
+        if (start < new Date()) {
+          isValid = false;
+          showToast('Event start date and time cannot be in the past.', 'error');
+        }
+      }
+
+      if (!isValid) {
+        showToast('Please correct the highlighted errors before submitting.', 'warning');
+      }
+
+      return isValid;
+    }
+
+    function showToast(message, type = 'info') {
+      const toastContainer = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icons = {
+        success: 'ti-check',
+        error: 'ti-alert-circle',
+        info: 'ti-info-circle',
+        warning: 'ti-alert-triangle'
+      };
+
+      toast.innerHTML = `
+        <i class="ti ${icons[type]}"></i>
+        <span>${message}</span>
+      `;
+
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 5000);
+    }
+  </script>
+</body>
+
+</html>

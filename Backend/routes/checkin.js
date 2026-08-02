@@ -6,8 +6,8 @@ const {
   getCheckInStatus
 } = require('../controllers/checkinController');
 
-// Staff and organizer can check in
-router.post('/', auth, authorize('staff', 'organizer', 'admin'), checkIn);
-router.get('/status/:ticketId', auth, authorize('staff', 'organizer', 'admin'), getCheckInStatus);
+// Version 1 allows organizers to run event check-in for their events.
+router.post('/', auth, authorize('organizer', 'admin'), checkIn);
+router.get('/status/:ticketId', auth, authorize('organizer', 'admin'), getCheckInStatus);
 
 module.exports = router;

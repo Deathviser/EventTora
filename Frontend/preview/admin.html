@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Admin Dashboard</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content" id="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Platform oversight</div>
+            <h1 class="page-title">Admin</h1>
+            <p class="page-subtitle">Manage users and monitor everything happening on EventEra.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid mb-6">
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-users"></i></div></div>
+            <div class="stat-card-value">12,480</div>
+            <div class="stat-card-label">Total users</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-calendar-event"></i></div></div>
+            <div class="stat-card-value" id="stats-admin-events">6</div>
+            <div class="stat-card-label">Total events</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-ticket"></i></div></div>
+            <div class="stat-card-value">61,902</div>
+            <div class="stat-card-label">Total bookings</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-currency-dollar"></i></div></div>
+            <div class="stat-card-value" id="stats-admin-rev">$2.1M</div>
+            <div class="stat-card-label">Platform revenue</div>
+          </div>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" id="tab-btn-users" data-tab="users"><i class="ti ti-users"></i> Users</button>
+          <button class="tab-btn" id="tab-btn-events" data-tab="events"><i class="ti ti-list"></i> All events</button>
+        </div>
+
+        <div id="admin-content">
+          <!-- Populated dynamically -->
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

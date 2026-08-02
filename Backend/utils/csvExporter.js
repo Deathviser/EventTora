@@ -40,7 +40,7 @@ const generateAnalyticsCSV = (eventTitle, analytics) => {
   const summaryData = [
     { metric: 'Event', value: eventTitle },
     { metric: 'Total Tickets Sold', value: analytics.totalSold },
-    { metric: 'Total Revenue', value: `$${analytics.totalRevenue}` },
+    { metric: 'Total Revenue', value: `₹${analytics.totalRevenue}` },
     { metric: 'Total Checked In', value: analytics.totalCheckedIn },
     { metric: 'Check-in Rate', value: `${analytics.checkInRate}%` }
   ];

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventTora Preview — Event Analytics</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/preview.css">
+  <!-- Include ChartJS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body data-theme="dark">
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <main class="content" id="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Event analytics</div>
+            <h1 class="page-title" id="analytics-title">Loading Analytics...</h1>
+          </div>
+          <a href="organizer.html" class="btn btn-secondary btn-sm"><i class="ti ti-arrow-left"></i> Back</a>
+        </div>
+
+        <div class="stats-grid mb-6">
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-ticket"></i></div></div>
+            <div class="stat-card-value" id="val-sold">0</div>
+            <div class="stat-card-label">Tickets sold</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-currency-dollar"></i></div></div>
+            <div class="stat-card-value" id="val-revenue">$0</div>
+            <div class="stat-card-label">Total revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-checks"></i></div></div>
+            <div class="stat-card-value" id="val-checkin">0</div>
+            <div class="stat-card-label">Checked in</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-top"><div class="stat-card-icon"><i class="ti ti-trending-up"></i></div></div>
+            <div class="stat-card-value" id="val-rate">0%</div>
+            <div class="stat-card-label">Check-in rate</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-card-title"><i class="ti ti-chart-line"></i> Sales over time</div>
+            <div class="chart-wrap"><canvas id="sales-chart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title"><i class="ti ti-chart-donut"></i> Revenue by tier</div>
+            <div class="chart-wrap"><canvas id="revenue-chart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title"><i class="ti ti-chart-bar"></i> Tickets by tier</div>
+            <div class="chart-wrap"><canvas id="tickets-chart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title"><i class="ti ti-scan"></i> Check-in status</div>
+            <div class="chart-wrap"><canvas id="checkin-chart"></canvas></div>
+          </div>
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <script src="js/preview_shared.js"></script>
+  <script src="js/analytics.js"></script>
+</body>
+</html>
